@@ -1,0 +1,490 @@
+/* Modern About Page Styles */
+
+.about-page {
+    min-height: calc(100vh - 80px);
+    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+}
+
+/* Hero Section */
+.about-hero {
+    background: linear-gradient(-45deg, #667eea, #764ba2, #f093fb, #4facfe);
+    background-size: 400% 400%;
+    animation: gradientWave 15s ease infinite;
+    color: white;
+    padding: 100px 20px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    clip-path: polygon(0 0, 100% 0, 100% 85%, 0 100%);
+}
+
+@keyframes gradientWave {
+
+    0%,
+    100% {
+        background-position: 0% 50%;
+    }
+
+    50% {
+        background-position: 100% 50%;
+    }
+}
+
+.about-hero-content h1 {
+    font-size: 56px;
+    font-weight: 800;
+    margin-bottom: 16px;
+    text-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+.about-hero-content .tagline {
+    font-size: 28px;
+    font-weight: 600;
+    margin-bottom: 20px;
+    opacity: 0.95;
+}
+
+.about-hero-content .hero-description {
+    font-size: 20px;
+    max-width: 800px;
+    margin: 0 auto;
+    opacity: 0.9;
+    line-height: 1.6;
+}
+
+/* Container */
+.about-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 80px 20px;
+}
+
+/* Section Styles */
+.about-section {
+    margin-bottom: 80px;
+    animation: fadeInUp 0.8s ease;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.section-header {
+    text-align: center;
+    margin-bottom: 50px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+}
+
+.section-header svg {
+    color: #667eea;
+}
+
+.section-header h2 {
+    font-size: 36px;
+    color: #2d3748;
+    font-weight: 700;
+}
+
+/* Vision Mission Cards */
+.vision-mission {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+    gap: 40px;
+    margin-bottom: 100px;
+}
+
+.vm-card {
+    background: white;
+    padding: 48px;
+    border-radius: 24px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+    text-align: center;
+    transition: all 0.4s ease;
+    border: 3px solid transparent;
+}
+
+.vm-card:hover {
+    transform: translateY(-10px);
+    box-shadow: 0 30px 80px rgba(102, 126, 234, 0.3);
+    border-color: #667eea;
+}
+
+.vm-icon {
+    display: inline-flex;
+    padding: 24px;
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+    border-radius: 50%;
+    color: #667eea;
+    margin-bottom: 24px;
+}
+
+.vm-card h2 {
+    font-size: 28px;
+    margin-bottom: 20px;
+    color: #2d3748;
+    font-weight: 700;
+}
+
+.vm-card p {
+    font-size: 16px;
+    line-height: 1.8;
+    color: #64748b;
+}
+
+/* Who We Are Section */
+.who-we-are .content-text {
+    background: white;
+    padding: 48px;
+    border-radius: 24px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+}
+
+.who-we-are .content-text p {
+    font-size: 17px;
+    line-height: 1.8;
+    color: #475569;
+    margin-bottom: 24px;
+}
+
+.who-we-are .content-text ul {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.who-we-are .content-text ul li {
+    font-size: 16px;
+    line-height: 1.7;
+    color: #475569;
+    padding: 16px;
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.05), rgba(118, 75, 162, 0.05));
+    border-radius: 12px;
+    border-left: 4px solid #667eea;
+}
+
+.who-we-are .content-text ul li strong {
+    color: #667eea;
+}
+
+/* Differentiators Grid */
+.diff-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 30px;
+}
+
+.diff-card {
+    background: white;
+    padding: 40px 32px;
+    border-radius: 20px;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+    border: 2px solid transparent;
+    text-align: center;
+}
+
+.diff-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 25px 60px rgba(102, 126, 234, 0.2);
+    border-color: #667eea;
+}
+
+.diff-icon {
+    display: inline-flex;
+    padding: 20px;
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+    border-radius: 50%;
+    color: #667eea;
+    margin-bottom: 20px;
+}
+
+.diff-card h3 {
+    font-size: 20px;
+    margin-bottom: 12px;
+    color: #2d3748;
+    font-weight: 700;
+}
+
+.diff-card p {
+    font-size: 15px;
+    line-height: 1.7;
+    color: #64748b;
+}
+
+/* Services Spectrum */
+.spectrum-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+    gap: 32px;
+}
+
+.spectrum-category {
+    background: white;
+    padding: 36px;
+    border-radius: 20px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+}
+
+.spectrum-category:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 20px 50px rgba(102, 126, 234, 0.15);
+}
+
+.spectrum-category h3 {
+    font-size: 22px;
+    margin-bottom: 20px;
+    color: #2d3748;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.spectrum-category ul {
+    list-style: none;
+    padding: 0;
+}
+
+.spectrum-category ul li {
+    font-size: 15px;
+    line-height: 2;
+    color: #475569;
+    padding-left: 24px;
+    position: relative;
+}
+
+.spectrum-category ul li::before {
+    content: '•';
+    position: absolute;
+    left: 8px;
+    color: #667eea;
+    font-weight: 700;
+}
+
+/* Stats Grid */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 30px;
+    margin-bottom: 60px;
+}
+
+.stat-card {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    padding: 40px 24px;
+    border-radius: 20px;
+    text-align: center;
+    color: white;
+    box-shadow: 0 20px 40px rgba(102, 126, 234, 0.3);
+    transition: all 0.3s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 180px;
+}
+
+.stat-card:hover {
+    transform: translateY(-10px) scale(1.05);
+    box-shadow: 0 30px 60px rgba(102, 126, 234, 0.4);
+}
+
+.stat-number {
+    font-size: 48px;
+    font-weight: 800;
+    margin-bottom: 12px;
+    color: white;
+    line-height: 1;
+}
+
+.stat-label {
+    font-size: 16px;
+    font-weight: 600;
+    color: white;
+    opacity: 0.95;
+    line-height: 1.4;
+}
+
+/* Benefits List */
+.benefits-list {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.benefit-item {
+    background: white;
+    padding: 32px;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+    transition: all 0.3s ease;
+}
+
+.benefit-item:hover {
+    transform: translateX(10px);
+    box-shadow: 0 15px 40px rgba(102, 126, 234, 0.15);
+}
+
+.benefit-icon {
+    font-size: 36px;
+    flex-shrink: 0;
+}
+
+.benefit-item h4 {
+    font-size: 20px;
+    margin-bottom: 8px;
+    color: #2d3748;
+    font-weight: 700;
+}
+
+.benefit-item p {
+    font-size: 15px;
+    line-height: 1.7;
+    color: #64748b;
+}
+
+/* CTA Section */
+.about-cta {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    padding: 80px 40px;
+    border-radius: 24px;
+    text-align: center;
+    box-shadow: 0 30px 60px rgba(102, 126, 234, 0.4);
+}
+
+.about-cta h2 {
+    font-size: 36px;
+    margin-bottom: 16px;
+    font-weight: 700;
+}
+
+.about-cta p {
+    font-size: 20px;
+    margin-bottom: 40px;
+    opacity: 0.95;
+}
+
+.cta-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.cta-buttons .btn-primary,
+.cta-buttons .btn-secondary {
+    padding: 16px 40px;
+    font-size: 18px;
+    font-weight: 700;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.cta-buttons .btn-primary {
+    background: white;
+    color: #667eea;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+
+.cta-buttons .btn-primary:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+}
+
+.cta-buttons .btn-secondary {
+    background: transparent;
+    color: white;
+    border: 3px solid white;
+}
+
+.cta-buttons .btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.2);
+    transform: translateY(-3px);
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .about-hero {
+        padding: 70px 20px;
+    }
+
+    .about-hero-content h1 {
+        font-size: 36px;
+    }
+
+    .about-hero-content .tagline {
+        font-size: 22px;
+    }
+
+    .about-hero-content .hero-description {
+        font-size: 17px;
+    }
+
+    .about-container {
+        padding: 50px 16px;
+    }
+
+    .about-section {
+        margin-bottom: 60px;
+    }
+
+    .section-header h2 {
+        font-size: 28px;
+    }
+
+    .vision-mission {
+        grid-template-columns: 1fr;
+    }
+
+    .diff-grid,
+    .spectrum-grid,
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .about-cta {
+        padding: 60px 24px;
+    }
+
+    .about-cta h2 {
+        font-size: 28px;
+    }
+
+    .about-cta p {
+        font-size: 17px;
+    }
+
+    .benefit-item {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .cta-buttons {
+        flex-direction: column;
+    }
+
+    .cta-buttons .btn-primary,
+    .cta-buttons .btn-secondary {
+        width: 100%;
+    }
+}

@@ -1,0 +1,213 @@
+.flat-services-page {
+    min-height: calc(100vh - 80px);
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.flat-services-hero {
+    padding: 80px 20px 60px;
+    text-align: center;
+    color: white;
+    animation: fadeIn 0.6s ease;
+}
+
+.flat-services-hero h1 {
+    font-size: 48px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    text-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.flat-services-hero p {
+    font-size: 20px;
+    opacity: 0.95;
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+.flat-services-container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 20px 80px;
+}
+
+.flat-services-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 30px;
+}
+
+.flat-service-card {
+    background: white;
+    border-radius: 20px;
+    padding: 40px 32px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+    animation: slideUp 0.6s ease forwards;
+    opacity: 0;
+    position: relative;
+    overflow: hidden;
+}
+
+.flat-service-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.flat-service-card:hover {
+    transform: translateY(-12px) scale(1.02);
+    box-shadow: 0 20px 60px rgba(102, 126, 234, 0.3);
+}
+
+.flat-service-card:hover::before {
+    opacity: 1;
+}
+
+.flat-service-icon {
+    width: 100px;
+    height: 100px;
+    margin: 0 auto 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 20px;
+    color: white;
+    transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    position: relative;
+}
+
+.flat-service-card:hover .flat-service-icon {
+    transform: rotate(5deg) scale(1.1);
+    box-shadow: 0 12px 30px rgba(102, 126, 234, 0.4);
+}
+
+.flat-service-card h3 {
+    font-size: 24px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    color: #2d3748;
+    position: relative;
+}
+
+.service-description {
+    font-size: 15px;
+    color: #718096;
+    line-height: 1.6;
+    margin-bottom: 16px;
+    min-height: 48px;
+    position: relative;
+}
+
+.suitable-for {
+    font-size: 14px;
+    color: #667eea;
+    margin-bottom: 24px;
+    font-weight: 500;
+    position: relative;
+}
+
+.suitable-label {
+    color: #718096;
+    font-weight: 400;
+}
+
+.flat-service-btn {
+    width: 100%;
+    padding: 14px 28px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+    position: relative;
+}
+
+.flat-service-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+}
+
+.flat-service-btn:active {
+    transform: translateY(0);
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (max-width: 1024px) {
+    .flat-services-grid {
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 24px;
+    }
+}
+
+@media (max-width: 768px) {
+    .flat-services-hero {
+        padding: 60px 20px 40px;
+    }
+
+    .flat-services-hero h1 {
+        font-size: 36px;
+    }
+
+    .flat-services-hero p {
+        font-size: 18px;
+    }
+
+    .flat-services-container {
+        padding: 0 16px 60px;
+    }
+
+    .flat-services-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    .flat-service-card {
+        padding: 32px 24px;
+    }
+
+    .flat-service-icon {
+        width: 80px;
+        height: 80px;
+    }
+
+    .flat-service-icon svg {
+        width: 40px;
+        height: 40px;
+    }
+}

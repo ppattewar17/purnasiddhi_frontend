@@ -1,0 +1,78 @@
+.lead-score-badge {
+    display: inline-flex;
+}
+
+.lead-score-badge-container {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border: 1.5px solid;
+    border-radius: 8px;
+    background-color: rgba(59, 130, 246, 0.1);
+    transition: all 0.2s;
+}
+
+.lead-score-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.lead-score-content {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+}
+
+.lead-score-value {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.lead-score-label {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Sizes */
+.lead-score-badge-small .lead-score-badge-container {
+    padding: 4px 8px;
+    gap: 4px;
+}
+
+.lead-score-badge-small .lead-score-value {
+    font-size: 12px;
+}
+
+.lead-score-badge-small .lead-score-label {
+    font-size: 8px;
+}
+
+.lead-score-badge-medium .lead-score-badge-container {
+    padding: 6px 12px;
+    gap: 6px;
+}
+
+.lead-score-badge-medium .lead-score-value {
+    font-size: 16px;
+}
+
+.lead-score-badge-medium .lead-score-label {
+    font-size: 10px;
+}
+
+.lead-score-badge-large .lead-score-badge-container {
+    padding: 8px 16px;
+    gap: 8px;
+}
+
+.lead-score-badge-large .lead-score-value {
+    font-size: 20px;
+}
+
+.lead-score-badge-large .lead-score-label {
+    font-size: 12px;
+}

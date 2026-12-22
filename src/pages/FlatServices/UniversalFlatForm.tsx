@@ -1,0 +1,373 @@
+import React, { useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { useAuth } from '../../contexts/AuthContext';
+import { useAutoFillUser, getInitialFormDataWithUser } from '../../hooks/useAutoFillUser';
+import { createNewFlatPurchaseRequest } from '../../services/flatServicesService';
+import { Building2, MapPin, DollarSign, Home, Key, Hammer, TrendingUp, FileText, Handshake } from 'lucide-react';
+import './FlatServicesForm.css';
+
+const UniversalFlatForm: React.FC = () => {
+    const navigate = useNavigate();
+    const location = useLocation();
+    const { user, token } = useAuth();
+    const [loading, setLoading] = useState(false);
+
+    // Extract service type from URL path
+    const pathParts = location.pathname.split('/');
+    const type = pathParts[pathParts.length - 1];
+
+    const serviceConfig: Record<string, { title: string; subtitle: string; icon: JSX.Element }> = {
+        'ready-to-move': {
+            title: 'Ready to Move Flat Purchase',
+            subtitle: 'Find ready to move-in flats',
+            icon: <Key size={48} />
+        },
+        'under-construction': {
+            title: 'Under Construction Flat Purchase',
+            subtitle: 'Invest in upcoming projects',
+            icon: <Hammer size={48} />
+        },
+        'investment': {
+            title: 'Flat Investment Opportunity',
+            subtitle: 'Invest in high-return properties',
+            icon: <DollarSign size={48} />
+        },
+        'sale': {
+            title: 'Sell Your Flat',
+            subtitle: 'List your property for sale',
+            icon: <TrendingUp size={48} />
+        },
+        'exclusive-sale': {
+            title: 'Exclusive Flat Sale',
+            subtitle: 'Exclusive selling arrangement',
+            icon: <Handshake size={48} />
+        },
+        'rent': {
+            title: 'Rent Flat Services',
+            subtitle: 'Rent out or find rental flats',
+            icon: <FileText size={48} />
+        }
+    };
+
+    const config = serviceConfig[type || 'ready-to-move'] || {
+        title: 'Flat Services',
+        subtitle: 'Submit your requirement',
+        icon: <Building2 size={48} />
+    };
+
+    const [formData, setFormData] = useState(() =>
+        getInitialFormDataWithUser(user, {
+            serviceType: type || 'ready-to-move',
+            preferredLocation: '',
+            preferredAreas: '',
+            budgetFrom: '',
+            budgetTo: '',
+            bhkType: '2 BHK',
+            carpetArea: '',
+            possessionTimeline: '',
+            furnishingPreference: 'Unfurnished',
+            parkingRequirement: 'Yes',
+            preferredFloor: '',
+            loanRequirement: 'No',
+            additionalRequirements: ''
+        })
+    );
+
+    const { inputProps: autoFillProps, hasAutoFill } = useAutoFillUser(setFormData);
+
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+        setFormData({
+            ...formData,
+            [e.target.name]: e.target.value
+        });
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+
+        if (!token) {
+            alert('Please login to continue');
+            navigate('/signin');
+            return;
+        }
+
+        setLoading(true);
+
+        try {
+            const response = await createNewFlatPurchaseRequest(formData, token);
+
+            if (response.success) {
+                navigate('/flat-services/success', {
+                    state: {
+                        caseId: response.data.case.caseId,
+                        serviceType: config.title
+                    }
+                });
+            }
+        } catch (error: any) {
+            console.error('Form submission error:', error);
+            alert(error.response?.data?.error || 'Failed to submit request');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const isSaleType = type === 'sale' || type === 'exclusive-sale';
+    const isRentType = type === 'rent';
+
+    return (
+        <div className="flat-service-form-page">
+            <div className="form-header">
+                {config.icon}
+                <h1>{config.title}</h1>
+                <p>{config.subtitle}</p>
+            </div>
+
+            <div className="form-container">
+                <form onSubmit={handleSubmit} className="service-form">
+                    {/* Contact Information */}
+                    <div className="form-section">
+                        <h2><Home size={24} /> Contact Information</h2>
+                        {hasAutoFill && (
+                            <div className="auto-fill-notice">
+                                ℹ️ Your contact details have been auto-filled from your profile
+                            </div>
+                        )}
+                        <div className="form-grid">
+                            <div className="form-group">
+                                <label>Full Name <span className="required">*</span></label>
+                                <input
+                                    type="text"
+                                    name="fullName"
+                                    value={formData.fullName}
+                                    onChange={handleChange}
+                                    required
+                                    placeholder="Enter your full name"
+                                    {...autoFillProps}
+                                />
+                            </div>
+
+                            <div className="form-group">
+                                <label>Phone Number <span className="required">*</span></label>
+                                <input
+                                    type="tel"
+                                    name="phoneNumber"
+                                    value={formData.phoneNumber}
+                                    onChange={handleChange}
+                                    required
+                                    placeholder="10-digit mobile number"
+                                    pattern="[0-9]{10}"
+                                    {...autoFillProps}
+                                />
+                            </div>
+
+                            <div className="form-group full-width">
+                                <label>Email Address <span className="required">*</span></label>
+                                <input
+                                    type="email"
+                                    name="email"
+                                    value={formData.email}
+                                    onChange={handleChange}
+                                    required
+                                    placeholder="your.email@example.com"
+                                    {...autoFillProps}
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Property Details */}
+                    <div className="form-section">
+                        <h2><MapPin size={24} /> Property {isSaleType ? 'Details' : 'Requirements'}</h2>
+                        <div className="form-grid">
+                            <div className="form-group">
+                                <label>City/Location <span className="required">*</span></label>
+                                <input
+                                    type="text"
+                                    name="preferredLocation"
+                                    value={formData.preferredLocation}
+                                    onChange={handleChange}
+                                    required
+                                    placeholder="E.g., Pune, Mumbai"
+                                />
+                            </div>
+
+                            <div className="form-group">
+                                <label>{isSaleType ? 'Property Area' : 'Preferred Areas'}</label>
+                                <input
+                                    type="text"
+                                    name="preferredAreas"
+                                    value={formData.preferredAreas}
+                                    onChange={handleChange}
+                                    placeholder="E.g., Hinjewadi, Wakad"
+                                />
+                            </div>
+
+                            <div className="form-group">
+                                <label>BHK Type <span className="required">*</span></label>
+                                <select
+                                    name="bhkType"
+                                    value={formData.bhkType}
+                                    onChange={handleChange}
+                                    required
+                                >
+                                    <option value="1 BHK">1 BHK</option>
+                                    <option value="2 BHK">2 BHK</option>
+                                    <option value="3 BHK">3 BHK</option>
+                                    <option value="4 BHK">4 BHK</option>
+                                    <option value="5+ BHK">5+ BHK</option>
+                                    <option value="Studio">Studio</option>
+                                </select>
+                            </div>
+
+                            <div className="form-group">
+                                <label>Carpet Area (sq.ft)</label>
+                                <input
+                                    type="number"
+                                    name="carpetArea"
+                                    value={formData.carpetArea}
+                                    onChange={handleChange}
+                                    placeholder="E.g., 650"
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Budget/Price */}
+                    <div className="form-section">
+                        <h2><DollarSign size={24} /> {isSaleType ? 'Expected Price' : isRentType ? 'Rent Budget' : 'Budget'}</h2>
+                        <div className="form-grid">
+                            <div className="form-group">
+                                <label>{isSaleType ? 'Expected Price' : 'Budget From'} (₹) <span className="required">*</span></label>
+                                <input
+                                    type="number"
+                                    name="budgetFrom"
+                                    value={formData.budgetFrom}
+                                    onChange={handleChange}
+                                    required
+                                    placeholder={isRentType ? "E.g., 15000" : "E.g., 5000000"}
+                                />
+                            </div>
+
+                            {!isSaleType && (
+                                <div className="form-group">
+                                    <label>Budget To (₹)</label>
+                                    <input
+                                        type="number"
+                                        name="budgetTo"
+                                        value={formData.budgetTo}
+                                        onChange={handleChange}
+                                        placeholder={isRentType ? "E.g., 25000" : "E.g., 7000000"}
+                                    />
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Additional Details */}
+                    <div className="form-section">
+                        <h2><Building2 size={24} /> Additional Details</h2>
+                        <div className="form-grid">
+                            {!isSaleType && (
+                                <div className="form-group">
+                                    <label>Possession Timeline</label>
+                                    <input
+                                        type="text"
+                                        name="possessionTimeline"
+                                        value={formData.possessionTimeline}
+                                        onChange={handleChange}
+                                        placeholder="E.g., Within 3 months"
+                                    />
+                                </div>
+                            )}
+
+                            <div className="form-group">
+                                <label>Furnishing Preference</label>
+                                <select
+                                    name="furnishingPreference"
+                                    value={formData.furnishingPreference}
+                                    onChange={handleChange}
+                                >
+                                    <option value="Unfurnished">Unfurnished</option>
+                                    <option value="Semi-Furnished">Semi-Furnished</option>
+                                    <option value="Fully Furnished">Fully Furnished</option>
+                                </select>
+                            </div>
+
+                            <div className="form-group">
+                                <label>Parking Requirement</label>
+                                <select
+                                    name="parkingRequirement"
+                                    value={formData.parkingRequirement}
+                                    onChange={handleChange}
+                                >
+                                    <option value="Yes">Yes - Required</option>
+                                    <option value="No">No - Not Required</option>
+                                    <option value="2 Wheeler">2 Wheeler Only</option>
+                                    <option value="4 Wheeler">4 Wheeler</option>
+                                    <option value="Both">Both 2W & 4W</option>
+                                </select>
+                            </div>
+
+                            <div className="form-group">
+                                <label>Preferred Floor</label>
+                                <input
+                                    type="text"
+                                    name="preferredFloor"
+                                    value={formData.preferredFloor}
+                                    onChange={handleChange}
+                                    placeholder="E.g., Ground, 1-3, High Floor"
+                                />
+                            </div>
+
+                            {!isSaleType && !isRentType && (
+                                <div className="form-group">
+                                    <label>Home Loan Requirement</label>
+                                    <select
+                                        name="loanRequirement"
+                                        value={formData.loanRequirement}
+                                        onChange={handleChange}
+                                    >
+                                        <option value="No">No</option>
+                                        <option value="Yes">Yes - Need Assistance</option>
+                                    </select>
+                                </div>
+                            )}
+
+                            <div className="form-group full-width">
+                                <label>Additional Requirements</label>
+                                <textarea
+                                    name="additionalRequirements"
+                                    value={formData.additionalRequirements}
+                                    onChange={handleChange}
+                                    rows={4}
+                                    placeholder="Any specific requirements or preferences..."
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="form-actions">
+                        <button
+                            type="button"
+                            className="btn-secondary"
+                            onClick={() => navigate('/flat-services')}
+                            disabled={loading}
+                        >
+                            Back
+                        </button>
+                        <button
+                            type="submit"
+                            className="btn-primary"
+                            disabled={loading}
+                        >
+                            {loading ? 'Submitting...' : 'Submit Request'}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    );
+};
+
+export default UniversalFlatForm;
