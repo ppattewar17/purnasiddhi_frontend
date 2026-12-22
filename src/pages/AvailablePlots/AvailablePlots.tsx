@@ -1,14 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { Search, MapPin, Home, Maximize, Eye, X } from 'lucide-react';
+import { Search, MapPin, Home, Eye, X } from 'lucide-react';
 import { publicPlotsService } from '../../services/publicPlotsService';
 import InterestButton from '../../components/InterestButton/InterestButton';
 import './AvailablePlots.css';
 
 interface Plot {
+    _id: string;
     caseId: string;
     service: string;
     subService: string;
-    visibility: 'LOW' | 'MEDIUM' | 'HIGH';
+    visibility: string;
     publicArea: string;
     publicCity: string;
     propertyType?: string;

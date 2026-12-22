@@ -13,7 +13,6 @@ import {
     FileText,
     User,
     Settings,
-    LogOut,
     Phone,
     Mail,
     Clock,
@@ -43,7 +42,7 @@ interface Case {
 }
 
 const CustomerDashboard: React.FC = () => {
-    const { user, logout, token } = useAuth();
+    const { user, token } = useAuth();
     const navigate = useNavigate();
     const { t } = useTranslation();
     const [cases, setCases] = useState<Case[]>([]);
@@ -177,11 +176,6 @@ const CustomerDashboard: React.FC = () => {
         } finally {
             setLoadingCases(false);
         }
-    };
-
-    const handleLogout = () => {
-        logout();
-        navigate('/signin');
     };
 
     const quickActions = [

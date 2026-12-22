@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Copy, Phone, Check } from 'lucide-react';
 import { callHistoryService } from '../../services/callHistoryService';
-import { adminPlotInterestService } from '../../services/adminPlotInterestService';
 import './ContactPanel.css';
 
 interface CallHistory {

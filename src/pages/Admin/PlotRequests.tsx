@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { adminService } from '../../services/adminService';
 import DocumentViewer from '../../components/DocumentViewer/DocumentViewer';
@@ -14,8 +14,10 @@ import {
     CheckCircle,
     XCircle,
     X,
-    FileText
+    FileText,
+    Pencil
 } from 'lucide-react';
+import EditRequestModal from './EditRequestModal';
 import './PlotRequests.css';
 
 interface Plot {
@@ -56,11 +58,12 @@ interface Plot {
         uploadedAt: string;
         uploadedBy: string;
     }>;
+    publicArea?: string;
+    publicCity?: string;
     createdAt: string;
 }
 
 const PlotRequests: React.FC = () => {
-    const navigate = useNavigate();
     const { token } = useAuth();
     const [searchParams] = useSearchParams();
     const [plots, setPlots] = useState<Plot[]>([]);
@@ -72,6 +75,7 @@ const PlotRequests: React.FC = () => {
     const [rejectionReason, setRejectionReason] = useState('');
     const [filterStatus, setFilterStatus] = useState<string>(searchParams.get('status') || 'ALL');
     const [actionLoading, setActionLoading] = useState(false);
+    const [editingPlot, setEditingPlot] = useState<Plot | null>(null);
 
     useEffect(() => {
         fetchPlots();
@@ -259,6 +263,13 @@ const PlotRequests: React.FC = () => {
                                         <Eye size={16} />
                                         View Details
                                     </button>
+                                    <button
+                                        className="btn-edit"
+                                        onClick={() => setEditingPlot(plot)}
+                                    >
+                                        <Pencil size={16} />
+                                        Edit
+                                    </button>
                                     {plot.approvalStatus === 'PENDING' && (
                                         <>
                                             <button
@@ -297,6 +308,22 @@ const PlotRequests: React.FC = () => {
             </div>
 
             {/* Approval Modal */}
+            {editingPlot && token && (
+                <EditRequestModal
+                    request={editingPlot}
+                    token={token}
+                    onClose={() => setEditingPlot(null)}
+                    onSaved={(updated) => {
+                        if (updated) {
+                            // Show the saved values right away in the list and in an open details panel
+                            setPlots((prev) => prev.map((p) => (p._id === updated._id ? { ...p, ...updated } : p)));
+                            setSelectedPlot((prev) => (prev && prev._id === updated._id ? { ...prev, ...updated } : prev));
+                        }
+                        setEditingPlot(null);
+                    }}
+                />
+            )}
+
             {showApprovalModal && selectedPlot && (
                 <div className="modal-overlay" onClick={() => setShowApprovalModal(false)}>
                     <div className="modal-content" onClick={(e) => e.stopPropagation()}>

@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { leadService } from '../../../services/leadService';
 import { meetingService } from '../../../services/meetingService';
-import { followUpService } from '../../../services/followUpService';
 import StatusBadge from '../../../components/StatusBadge/StatusBadge';
 import PriorityBadge from '../../../components/PriorityBadge/PriorityBadge';
 import './LeadDashboard.css';

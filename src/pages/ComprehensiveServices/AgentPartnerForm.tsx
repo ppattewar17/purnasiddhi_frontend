@@ -6,7 +6,7 @@ import './ServiceForm.css';
 
 const AgentPartnerForm: React.FC = () => {
     const navigate = useNavigate();
-    const { user, token, isAuthenticated, loading: authLoading } = useAuth();
+    const { user } = useAuth();
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
@@ -69,6 +69,17 @@ const AgentPartnerForm: React.FC = () => {
             setIsRegistered(false);
         }
     };
+
+    // Auto-fill contact details from the signed-in user's profile (still editable)
+    useEffect(() => {
+        if (!user) return;
+        setRegisterData(prev => ({
+            ...prev,
+            name: prev.name || user.fullName || '',
+            phone: prev.phone || user.phoneNumber || '',
+            email: prev.email || user.email || ''
+        }));
+    }, [user]);
 
     const handleRegisterChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
         const { name, value } = e.target;

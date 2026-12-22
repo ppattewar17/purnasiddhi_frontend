@@ -13,13 +13,13 @@ interface InterestButtonProps {
     plotDetails?: any;
 }
 
-const InterestButton: React.FC<InterestButtonProps> = ({ plotId, plotDetails }) => {
+const InterestButton: React.FC<InterestButtonProps> = ({ plotId }) => {
     const { isAuthenticated, token } = useAuth();
     const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
     const [checking, setChecking] = useState(false);
     const [hasInterest, setHasInterest] = useState(false);
-    const [interestData, setInterestData] = useState<any>(null);
+    const [, setInterestData] = useState<any>(null);
     const [showQualificationModal, setShowQualificationModal] = useState(false);
 
     useEffect(() => {

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { siteVisitService } from '../../services/siteVisitService';
@@ -6,7 +6,7 @@ import './ServiceForm.css';
 
 const SiteVisitFormWorking: React.FC = () => {
     const navigate = useNavigate();
-    const { user } = useAuth();
+    const { user, token } = useAuth();
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
@@ -42,6 +42,17 @@ const SiteVisitFormWorking: React.FC = () => {
         additionalRequirements: ''
     });
 
+    // Auto-fill contact details from the signed-in user's profile (still editable)
+    useEffect(() => {
+        if (!user) return;
+        setFormData(prev => ({
+            ...prev,
+            customerFullName: prev.customerFullName || user.fullName || '',
+            contactNumber: prev.contactNumber || user.phoneNumber || '',
+            email: prev.email || user.email || ''
+        }));
+    }, [user]);
+
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
         const { name, value, type } = e.target;
         if (type === 'checkbox') {
@@ -65,7 +76,7 @@ const SiteVisitFormWorking: React.FC = () => {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        if (!user?.token) {
+        if (!token) {
             navigate('/signin');
             return;
         }
@@ -120,7 +131,7 @@ const SiteVisitFormWorking: React.FC = () => {
                 additionalRequirements: formData.additionalRequirements
             };
 
-            await siteVisitService.createSiteVisit(requestData, user.token);
+            await siteVisitService.createSiteVisit(requestData, token);
             alert('Site visit request submitted successfully!');
             navigate('/customer-dashboard');
         } catch (err: any) {

@@ -1,5 +1,6 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import ScrollToTop from './components/ScrollToTop/ScrollToTop';
 import { AuthProvider } from './contexts/AuthContext';
 import Header from './components/Header/Header';
 import PrivateRoute from './components/PrivateRoute/PrivateRoute';
@@ -72,6 +73,7 @@ const App: React.FC = () => {
     return (
         <AuthProvider>
             <Router>
+                <ScrollToTop />
                 <Routes>
                     {/* Auth Routes - No Header - SignIn is the landing page */}
                     <Route path="/" element={<SignIn />} />
@@ -115,11 +117,11 @@ const App: React.FC = () => {
                         </LayoutWithHeader>
                     } />
 
-                    <Route path="/buy" element={<LayoutWithHeader><PlaceholderPage title="Buy Properties" /></LayoutWithHeader>} />
-                    <Route path="/sell" element={<LayoutWithHeader><PlaceholderPage title="Sell Properties" /></LayoutWithHeader>} />
-                    <Route path="/rent" element={<LayoutWithHeader><PlaceholderPage title="Rent / Lease" /></LayoutWithHeader>} />
-                    <Route path="/partnership" element={<LayoutWithHeader><PlaceholderPage title="Partnership" /></LayoutWithHeader>} />
-                    <Route path="/nri" element={<LayoutWithHeader><PlaceholderPage title="NRI Services" /></LayoutWithHeader>} />
+                    {/* Short addresses that used to show "coming soon" now go to the real pages */}
+                    <Route path="/buy" element={<Navigate to="/available-plots" replace />} />
+                    <Route path="/sell" element={<Navigate to="/services" replace />} />
+                    <Route path="/rent" element={<Navigate to="/flat-services/rent" replace />} />
+                    <Route path="/nri" element={<Navigate to="/nri-service" replace />} />
                     <Route path="/about" element={<LayoutWithHeader><AboutPage /></LayoutWithHeader>} />
                     <Route path="/contact" element={<LayoutWithHeader><ContactPage /></LayoutWithHeader>} />
 

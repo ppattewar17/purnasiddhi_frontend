@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { vastuAdvisoryService } from '../../services/vastuAdvisoryService';
@@ -67,6 +67,17 @@ const VastuAdvisoryFormWorking: React.FC = () => {
 
         additionalRequirements: ''
     });
+
+    // Auto-fill contact details from the signed-in user's profile (still editable)
+    useEffect(() => {
+        if (!user) return;
+        setFormData(prev => ({
+            ...prev,
+            customerFullName: prev.customerFullName || user.fullName || '',
+            contactNumber: prev.contactNumber || user.phoneNumber || '',
+            email: prev.email || user.email || ''
+        }));
+    }, [user]);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
         const { name, value, type } = e.target;

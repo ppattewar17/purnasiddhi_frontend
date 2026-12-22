@@ -42,7 +42,7 @@ export const getInitialFormData = <T extends Record<string, any>>(
     phoneNumber: user?.phoneNumber || '',
     email: user?.email || '',
     ...additionalFields
-  } as T;
+  } as unknown as T;
 };
 
 /**

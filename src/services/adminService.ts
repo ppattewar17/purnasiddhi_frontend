@@ -20,8 +20,8 @@ export interface PlotRequest {
     subService: string;
     requestData: any;
     status: string;
-    approvalStatus: string;
-    visibility?: string;
+    approvalStatus: 'PENDING' | 'APPROVED' | 'REJECTED';
+    visibility?: 'LOW' | 'MEDIUM' | 'HIGH';
     isPublicListing: boolean;
     publicArea?: string;
     publicCity?: string;
@@ -201,6 +201,8 @@ export const adminService = {
             visibility?: string;
             approvalStatus?: string;
             metadata?: any;
+            publicArea?: string;
+            publicCity?: string;
         },
         token: string
     ): Promise<ApiResponse<{ case: PlotRequest }>> {

@@ -2,7 +2,16 @@ import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAutoFillUser, getInitialFormDataWithUser } from '../../hooks/useAutoFillUser';
-import { createNewFlatPurchaseRequest, createFlatSaleRequest } from '../../services/flatServicesService';
+import {
+    createNewFlatPurchaseRequest,
+    createReadyToMoveRequest,
+    createUnderConstructionRequest,
+    createInvestmentFlatRequest,
+    createFlatSaleRequest,
+    createExclusiveSaleRequest,
+    createFlatRentTenantRequest,
+    createFlatRentLandlordRequest
+} from '../../services/flatServicesService';
 import PhotoUploader from '../../components/PhotoUploader/PhotoUploader';
 import { Building2, MapPin, DollarSign, Home, Key, Hammer, TrendingUp, FileText, Handshake, Camera } from 'lucide-react';
 import './FlatServicesForm.css';
@@ -13,6 +22,8 @@ const UniversalFlatForm: React.FC = () => {
     const { user, token } = useAuth();
     const [loading, setLoading] = useState(false);
     const [photos, setPhotos] = useState<File[]>([]);
+    // Rent has two sides: someone looking for a flat (tenant) or an owner renting one out (landlord)
+    const [rentRole, setRentRole] = useState<'tenant' | 'landlord'>('tenant');
 
     // Extract service type from URL path
     const pathParts = location.pathname.split('/');
@@ -96,8 +107,116 @@ const UniversalFlatForm: React.FC = () => {
         setLoading(true);
 
         try {
+            // Drop empty values so optional fields aren't sent as ""
+            const clean = (obj: Record<string, unknown>) =>
+                Object.fromEntries(
+                    Object.entries(obj).filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== '')
+                );
+            const city = formData.preferredLocation.trim();
+            const areas = formData.preferredAreas.trim();
+            const cityWithAreas = areas ? `${city} (${areas})` : city;
+            const contact = {
+                fullName: formData.fullName,
+                ownerName: formData.fullName,
+                phoneNumber: formData.phoneNumber,
+                contactNumber: formData.phoneNumber,
+                email: formData.email
+            };
+            // Details the chosen API has no field for are kept in the free-text notes
+            const extraNotes = (parts: Array<[string, string]>) =>
+                [
+                    formData.additionalRequirements.trim(),
+                    ...parts.filter(([, v]) => v && v.trim()).map(([k, v]) => `${k}: ${v}`)
+                ]
+                    .filter(Boolean)
+                    .join('\n');
+
             let response;
-            if (type === 'sale') {
+            if (type === 'ready-to-move') {
+                response = await createReadyToMoveRequest(clean({
+                    ...contact,
+                    preferredLocation: cityWithAreas,
+                    budgetFrom: formData.budgetFrom,
+                    budgetTo: formData.budgetTo,
+                    bhkType: formData.bhkType,
+                    carpetArea: formData.carpetArea,
+                    possessionUrgency: formData.possessionTimeline,
+                    furnishingPreference: formData.furnishingPreference,
+                    parkingRequirement: formData.parkingRequirement,
+                    floorPreference: formData.preferredFloor,
+                    additionalRequirements: extraNotes([['Home loan', formData.loanRequirement]])
+                }), token);
+            } else if (type === 'under-construction') {
+                response = await createUnderConstructionRequest(clean({
+                    ...contact,
+                    preferredLocation: cityWithAreas,
+                    budgetFrom: formData.budgetFrom,
+                    budgetTo: formData.budgetTo,
+                    bhkType: formData.bhkType,
+                    expectedPossessionTimeline: formData.possessionTimeline,
+                    loanRequirement: formData.loanRequirement,
+                    additionalRequirements: extraNotes([
+                        ['Carpet area (sq.ft)', formData.carpetArea],
+                        ['Furnishing', formData.furnishingPreference],
+                        ['Parking', formData.parkingRequirement],
+                        ['Preferred floor', formData.preferredFloor]
+                    ])
+                }), token);
+            } else if (type === 'investment') {
+                response = await createInvestmentFlatRequest(clean({
+                    ...contact,
+                    preferredInvestmentLocation: cityWithAreas,
+                    budgetFrom: formData.budgetFrom,
+                    budgetTo: formData.budgetTo,
+                    bhkType: formData.bhkType,
+                    expectedHoldingPeriod: formData.possessionTimeline,
+                    additionalRequirements: extraNotes([
+                        ['Carpet area (sq.ft)', formData.carpetArea],
+                        ['Furnishing', formData.furnishingPreference],
+                        ['Parking', formData.parkingRequirement],
+                        ['Preferred floor', formData.preferredFloor],
+                        ['Home loan', formData.loanRequirement]
+                    ])
+                }), token);
+            } else if (type === 'exclusive-sale') {
+                response = await createExclusiveSaleRequest(clean({
+                    ...contact,
+                    location: cityWithAreas,
+                    bhkType: formData.bhkType,
+                    carpetArea: formData.carpetArea,
+                    floor: formData.preferredFloor,
+                    furnishingStatus: formData.furnishingPreference,
+                    parkingSpaces: formData.parkingRequirement,
+                    expectedAskingPrice: formData.budgetFrom,
+                    additionalInformation: formData.additionalRequirements
+                }), token);
+            } else if (type === 'rent' && rentRole === 'landlord') {
+                response = await createFlatRentLandlordRequest(clean({
+                    ...contact,
+                    propertyLocation: cityWithAreas,
+                    bhkType: formData.bhkType,
+                    carpetArea: formData.carpetArea,
+                    monthlyRent: formData.budgetFrom,
+                    furnishingStatus: formData.furnishingPreference,
+                    parkingSpaces: formData.parkingRequirement,
+                    propertyDescription: extraNotes([['Floor', formData.preferredFloor]])
+                }), token);
+            } else if (type === 'rent') {
+                response = await createFlatRentTenantRequest(clean({
+                    ...contact,
+                    preferredLocation: cityWithAreas,
+                    monthlyRentBudget: formData.budgetFrom,
+                    bhkType: formData.bhkType,
+                    furnishingPreference: formData.furnishingPreference,
+                    parkingRequirement: formData.parkingRequirement,
+                    floorPreference: formData.preferredFloor,
+                    moveInDate: formData.possessionTimeline,
+                    additionalRequirements: extraNotes([
+                        ['Maximum rent (₹)', formData.budgetTo],
+                        ['Carpet area (sq.ft)', formData.carpetArea]
+                    ])
+                }), token);
+            } else if (type === 'sale') {
                 // Sell requests go to the flat sale API as multipart, with the flat photos attached
                 const payload = new FormData();
                 const fields: Record<string, string> = {
@@ -124,6 +243,7 @@ const UniversalFlatForm: React.FC = () => {
                 photos.forEach((photo) => payload.append('photos', photo));
                 response = await createFlatSaleRequest(payload, token);
             } else {
+                // Any other path falls back to the general new purchase request
                 response = await createNewFlatPurchaseRequest(formData, token);
             }
 
@@ -144,8 +264,10 @@ const UniversalFlatForm: React.FC = () => {
         }
     };
 
-    const isSaleType = type === 'sale' || type === 'exclusive-sale';
     const isRentType = type === 'rent';
+    const isLandlord = isRentType && rentRole === 'landlord';
+    // "Owner side" forms describe a flat the person owns (sell or rent out) instead of one they're looking for
+    const isSaleType = type === 'sale' || type === 'exclusive-sale' || isLandlord;
 
     return (
         <div className="flat-service-form-page">
@@ -157,6 +279,34 @@ const UniversalFlatForm: React.FC = () => {
 
             <div className="form-container">
                 <form onSubmit={handleSubmit} className="service-form">
+                    {isRentType && (
+                        <div className="form-section">
+                            <h2><Key size={24} /> What would you like to do?</h2>
+                            <div className="rent-role-toggle" role="radiogroup" aria-label="Rent type">
+                                <button
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={rentRole === 'tenant'}
+                                    className={rentRole === 'tenant' ? 'selected' : ''}
+                                    onClick={() => setRentRole('tenant')}
+                                >
+                                    <strong>Find a flat on rent</strong>
+                                    <span>I am looking for a rental flat</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={rentRole === 'landlord'}
+                                    className={rentRole === 'landlord' ? 'selected' : ''}
+                                    onClick={() => setRentRole('landlord')}
+                                >
+                                    <strong>Rent out my flat</strong>
+                                    <span>I own a flat and want tenants</span>
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
                     {/* Contact Information */}
                     <div className="form-section">
                         <h2><Home size={24} /> Contact Information</h2>
@@ -267,10 +417,10 @@ const UniversalFlatForm: React.FC = () => {
 
                     {/* Budget/Price */}
                     <div className="form-section">
-                        <h2><DollarSign size={24} /> {isSaleType ? 'Expected Price' : isRentType ? 'Rent Budget' : 'Budget'}</h2>
+                        <h2><DollarSign size={24} /> {isLandlord ? 'Monthly Rent' : isSaleType ? 'Expected Price' : isRentType ? 'Rent Budget' : 'Budget'}</h2>
                         <div className="form-grid">
                             <div className="form-group">
-                                <label>{isSaleType ? 'Expected Price' : 'Budget From'} (₹) <span className="required">*</span></label>
+                                <label>{isLandlord ? 'Monthly Rent' : isSaleType ? 'Expected Price' : 'Budget From'} (₹) <span className="required">*</span></label>
                                 <input
                                     type="number"
                                     name="budgetFrom"
@@ -302,13 +452,15 @@ const UniversalFlatForm: React.FC = () => {
                         <div className="form-grid">
                             {!isSaleType && (
                                 <div className="form-group">
-                                    <label>Possession Timeline</label>
+                                    <label>
+                                        {isRentType ? 'Move-in Date / Timeline' : type === 'investment' ? 'Expected Holding Period' : 'Possession Timeline'}
+                                    </label>
                                     <input
                                         type="text"
                                         name="possessionTimeline"
                                         value={formData.possessionTimeline}
                                         onChange={handleChange}
-                                        placeholder="E.g., Within 3 months"
+                                        placeholder={isRentType ? 'E.g., From 1st February' : type === 'investment' ? 'E.g., 3-5 years' : 'E.g., Within 3 months'}
                                     />
                                 </div>
                             )}

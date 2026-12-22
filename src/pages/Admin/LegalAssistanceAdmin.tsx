@@ -13,9 +13,6 @@ import {
     ThumbsUp,
     ThumbsDown,
     X as CloseIcon,
-    UserCheck,
-    MessageSquare,
-    Calendar,
     Filter,
     Download
 } from 'lucide-react';

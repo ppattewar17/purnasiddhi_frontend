@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Loader2, UserPlus, CheckCircle, Users, Award, HeartHandshake } from 'lucide-react';
+import { Eye, EyeOff, Loader2, UserPlus, Users, Award, HeartHandshake } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
 import { authService } from '../../services/authService';

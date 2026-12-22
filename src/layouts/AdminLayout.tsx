@@ -20,7 +20,7 @@ import './AdminLayout.css';
 const AdminLayout: React.FC = () => {
     const navigate = useNavigate();
     const location = useLocation();
-    const { user, logout } = useAuth();
+    const { logout } = useAuth();
     const { t } = useTranslation();
     const [sidebarOpen, setSidebarOpen] = useState(true);
 

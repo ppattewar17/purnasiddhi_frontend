@@ -7,7 +7,7 @@ import './ServiceForm.css';
 
 const LegalAssistanceForm: React.FC = () => {
     const navigate = useNavigate();
-    const { user } = useAuth();
+    const { user, token } = useAuth();
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [success, setSuccess] = useState(false);
@@ -71,7 +71,7 @@ const LegalAssistanceForm: React.FC = () => {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        if (!user?.token) {
+        if (!token) {
             navigate('/signin');
             return;
         }
@@ -113,7 +113,7 @@ const LegalAssistanceForm: React.FC = () => {
                 }
             };
 
-            const response = await legalAssistanceService.createRequest(user.token, requestData);
+            const response = await legalAssistanceService.createRequest(token, requestData);
 
             if (response.data.success) {
                 setSuccess(true);

@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAutoFillUser, getInitialFormDataWithUser } from '../../hooks/useAutoFillUser';
 import { plotServicesService, BuyPlotData } from '../../services/plotServicesService';
-import { MapPin, IndianRupee, Square, FileText, ArrowLeft } from 'lucide-react';
+import { MapPin, IndianRupee, FileText, ArrowLeft } from 'lucide-react';
 import './PlotServicesPage.css';
 
 const BuyPlotForm: React.FC = () => {
@@ -11,98 +11,7 @@ const BuyPlotForm: React.FC = () => {
     const { token, isAuthenticated, user } = useAuth();
     const [loading, setLoading] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
-    const [useCustomArea, setUseCustomArea] = useState(false);
 
-    // Pune area names
-    const puneAreas = [
-        'Kothrud',
-        'Hinjewadi',
-        'Wakad',
-        'Pimple Saudagar',
-        'Baner',
-        'Aundh',
-        'Viman Nagar',
-        'Koregaon Park',
-        'Kalyani Nagar',
-        'Hadapsar',
-        'Kharadi',
-        'Wagholi',
-        'Pune Station',
-        'Shivajinagar',
-        'Deccan',
-        'Camp',
-        'Pimpri',
-        'Chinchwad',
-        'Nigdi',
-        'Akurdi',
-        'Bhosari',
-        'Chakan',
-        'Talegaon',
-        'Lonavala',
-        'Pashan',
-        'Bavdhan',
-        'Sus',
-        'Warje',
-        'Karve Nagar',
-        'Dhayari',
-        'Sinhagad Road',
-        'Katraj',
-        'Kondhwa',
-        'Undri',
-        'Manjri',
-        'Fursungi',
-        'Magarpatta',
-        'Wanowrie',
-        'Salisbury Park',
-        'Yerawada',
-        'Dhanori',
-        'Lohegaon',
-        'Vadgaon Sheri',
-        'Nagar Road',
-        'Pimpri Station',
-        'Kasarwadi',
-        'Sangvi',
-        'Rahatani',
-        'Thergaon',
-        'Moshi',
-        'Alandi',
-        'Dehu Road',
-        'Talegaon Dabhade',
-        'Pirangut',
-        'Mulshi',
-        'Lavasa',
-        'Balewadi',
-        'Vishal Nagar',
-        'Paud Road',
-        'Khadakwasla',
-        'Bibwewadi',
-        'Dhankawadi',
-        'Narhe',
-        'Ambegaon',
-        'Pune University',
-        'Model Colony',
-        'Shaniwar Peth',
-        'Sadashiv Peth',
-        'Narayan Peth',
-        'Kasba Peth',
-        'Rasta Peth',
-        'Gultekdi',
-        'Sahakarnagar',
-        'Kothrud Depot',
-        'Market Yard',
-        'Swargate',
-        'Bharati Vidyapeeth',
-        'Dhankawadi',
-        'Balaji Nagar',
-        'Nanded',
-        'Tingre Nagar',
-        'NIBM',
-        'Mohammed Wadi',
-        'Maan',
-        'Phursungi',
-        'Sopan Baug',
-        'Vadgaon Budruk'
-    ].sort();
 
     const [formData, setFormData] = useState<BuyPlotData>(() =>
         getInitialFormDataWithUser<BuyPlotData>(user, {

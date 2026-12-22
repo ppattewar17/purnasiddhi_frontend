@@ -6,7 +6,7 @@ import './ServiceForm.css';
 
 const InvestmentFormWorking: React.FC = () => {
     const navigate = useNavigate();
-    const { user } = useAuth();
+    const { user, token } = useAuth();
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
@@ -78,7 +78,7 @@ const InvestmentFormWorking: React.FC = () => {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        if (!user?.token) {
+        if (!token) {
             navigate('/signin');
             return;
         }
@@ -124,7 +124,7 @@ const InvestmentFormWorking: React.FC = () => {
                 };
             }
 
-            await investmentService.createInvestment(requestData, user.token);
+            await investmentService.createInvestment(requestData, token);
             alert('Investment inquiry submitted successfully!');
             navigate('/customer-dashboard');
         } catch (err: any) {

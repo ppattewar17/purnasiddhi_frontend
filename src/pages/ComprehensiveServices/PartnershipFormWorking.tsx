@@ -6,7 +6,7 @@ import './ServiceForm.css';
 
 const PartnershipFormWorking: React.FC = () => {
     const navigate = useNavigate();
-    const { user } = useAuth();
+    const { user, token } = useAuth();
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
@@ -66,7 +66,7 @@ const PartnershipFormWorking: React.FC = () => {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        if (!user?.token) {
+        if (!token) {
             navigate('/signin');
             return;
         }
@@ -113,7 +113,7 @@ const PartnershipFormWorking: React.FC = () => {
                 additionalInfo: formData.additionalInfo
             };
 
-            await partnershipService.createPartnership(requestData, user.token);
+            await partnershipService.createPartnership(requestData, token);
             alert('Partnership request submitted successfully!');
             navigate('/customer-dashboard');
         } catch (err: any) {

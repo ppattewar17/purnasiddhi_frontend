@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Heart, MapPin, Calendar, User, Phone, Mail, Eye, Loader2 } from 'lucide-react';
+import { Heart, MapPin, Calendar, User, Phone, Mail, Loader2 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { leadService } from '../../services/leadService';
 import './MyInterests.css';

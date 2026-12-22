@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { verificationService } from '../../services/verificationService';
-import { FileText, MapPin, Home, Upload, ChevronRight, AlertCircle } from 'lucide-react';
+import { FileText, MapPin, Home, ChevronRight, AlertCircle } from 'lucide-react';
 import './Verification.css';
 
 const NewVerificationRequest: React.FC = () => {
@@ -52,7 +52,7 @@ const NewVerificationRequest: React.FC = () => {
         setFormData(prev => ({
             ...prev,
             [section]: {
-                ...prev[section as keyof typeof prev],
+                ...(prev[section as keyof typeof prev] as Record<string, unknown>),
                 [field]: value
             }
         }));
@@ -62,7 +62,7 @@ const NewVerificationRequest: React.FC = () => {
         setFormData(prev => ({
             ...prev,
             [section]: {
-                ...prev[section as keyof typeof prev],
+                ...(prev[section as keyof typeof prev] as Record<string, unknown>),
                 [subsection]: {
                     ...(prev[section as keyof typeof prev] as any)[subsection],
                     [field]: value

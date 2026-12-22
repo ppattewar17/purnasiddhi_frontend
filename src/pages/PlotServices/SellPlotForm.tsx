@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAutoFillUser, getInitialFormDataWithUser } from '../../hooks/useAutoFillUser';
 import { plotServicesService, SellPlotData } from '../../services/plotServicesService';
-import { MapPin, IndianRupee, FileCheck, ArrowLeft, Upload, X } from 'lucide-react';
+import { MapPin, IndianRupee, FileCheck, ArrowLeft, X } from 'lucide-react';
 import './PlotServicesPage.css';
 
 const SellPlotForm: React.FC = () => {

@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Shield, Mail, Lock, Eye, EyeOff, CheckCircle, Loader2, Key, Settings, BarChart3, UserCircle2 } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
 import { authService } from '../../services/authService';
 import '../Auth/Auth.css';
@@ -9,7 +8,6 @@ import '../Auth/Auth.css';
 const AdminLogin: React.FC = () => {
     const navigate = useNavigate();
     const { login, isAuthenticated, user } = useAuth();
-    const { t } = useTranslation();
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');

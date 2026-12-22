@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { nriServiceService } from '../../services/nriServiceService';
@@ -6,7 +6,7 @@ import './ServiceForm.css';
 
 const NRIServiceFormWorking: React.FC = () => {
     const navigate = useNavigate();
-    const { user } = useAuth();
+    const { user, token } = useAuth();
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
@@ -35,6 +35,17 @@ const NRIServiceFormWorking: React.FC = () => {
         additionalRequirements: ''
     });
 
+    // Auto-fill contact details from the signed-in user's profile (still editable)
+    useEffect(() => {
+        if (!user) return;
+        setFormData(prev => ({
+            ...prev,
+            nriFullName: prev.nriFullName || user.fullName || '',
+            contactNumber: prev.contactNumber || user.phoneNumber || '',
+            email: prev.email || user.email || ''
+        }));
+    }, [user]);
+
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
         const { name, value, type } = e.target;
         if (type === 'checkbox') {
@@ -58,7 +69,7 @@ const NRIServiceFormWorking: React.FC = () => {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        if (!user?.token) {
+        if (!token) {
             navigate('/signin');
             return;
         }
@@ -99,7 +110,7 @@ const NRIServiceFormWorking: React.FC = () => {
                 additionalRequirements: formData.additionalRequirements
             };
 
-            await nriServiceService.createNRIService(requestData, user.token);
+            await nriServiceService.createNRIService(requestData, token);
             alert('NRI service request submitted successfully!');
             navigate('/customer-dashboard');
         } catch (err: any) {

@@ -248,3 +248,51 @@
   color: #64748b;
   line-height: 1.5;
 }
+
+/* Rent: tenant / landlord choice */
+.rent-role-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.rent-role-toggle button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 16px 18px;
+  border: 2px solid #e5e7eb;
+  border-radius: 14px;
+  background: white;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+
+.rent-role-toggle button strong {
+  font-size: 15px;
+  color: #111827;
+}
+
+.rent-role-toggle button span {
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.rent-role-toggle button:hover {
+  border-color: #a5b4fc;
+}
+
+.rent-role-toggle button.selected {
+  border-color: #667eea;
+  background: #f5f6ff;
+  box-shadow: 0 6px 16px rgba(102, 126, 234, 0.18);
+}
+
+@media (max-width: 640px) {
+  .rent-role-toggle {
+    grid-template-columns: 1fr;
+  }
+}
