@@ -43,7 +43,8 @@ export const createInvestmentFlatRequest = async (data: any, token: string) => {
 };
 
 // Flat Sale
-export const createFlatSaleRequest = async (data: any, token: string) => {
+// Accepts FormData (fields + "photos" files) or a plain object
+export const createFlatSaleRequest = async (data: FormData | Record<string, unknown>, token: string) => {
     const response = await axios.post(`${API_URL}/flat-services/sale`, data, {
         headers: { Authorization: `Bearer ${token}` }
     });

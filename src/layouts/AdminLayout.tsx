@@ -61,7 +61,7 @@ const AdminLayout: React.FC = () => {
                     </div>
 
                     <button
-                        className={`nav-item ${isActive('/admin/leads/interested-plot-users') ? 'active' : ''}`}
+                        className={`nav-item ${location.pathname.startsWith('/admin/leads/interested-plot-users') ? 'active' : ''}`}
                         onClick={() => navigate('/admin/leads/interested-plot-users')}
                     >
                         <Users size={20} />

@@ -1,328 +1,566 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  MapPin,
+  Phone,
+  Mail,
+  X,
+  CalendarDays,
+  User as UserIcon
+} from 'lucide-react';
 import { meetingService } from '../../../services/meetingService';
 import './AdminCalendar.css';
 
 interface Meeting {
   _id: string;
   meetingId: string;
-  lead: {
-    _id: string;
-    leadId: string;
-    customer: {
-      name: string;
-      phone: string;
-    };
-    plot: {
-      plotNumber: string;
-      location: string;
-    };
-  };
+  title: string;
   meetingType: string;
-  meetingDate: string;
-  meetingTime: string;
-  location?: string;
   description?: string;
+  date: string;
+  startTime: string;
+  endTime?: string;
+  duration?: number;
+  location?: string;
   status: string;
-  createdBy: {
-    name: string;
-  };
+  conflictWarning?: boolean;
+  customerId?: { _id: string; fullName: string; email?: string; phoneNumber?: string } | null;
+  plotId?: { _id: string; caseId: string; publicArea?: string; publicCity?: string } | null;
+  assignedTo?: { fullName: string } | null;
+  leadId?: { _id: string; leadId: string; status: string } | null;
 }
+
+const TYPE_META: { [key: string]: { label: string; icon: string; color: string } } = {
+  SITE_VISIT: { label: 'Site Visit', icon: '🏘️', color: '#10b981' },
+  OFFICE_MEETING: { label: 'Office Meeting', icon: '🏢', color: '#f59e0b' },
+  PHONE_CALL: { label: 'Phone Call', icon: '📞', color: '#3b82f6' },
+  ONLINE_MEETING: { label: 'Online Meeting', icon: '💻', color: '#8b5cf6' },
+  DOCUMENT_VERIFICATION: { label: 'Document Verification', icon: '📄', color: '#06b6d4' },
+  PAYMENT_DISCUSSION: { label: 'Payment Discussion', icon: '💰', color: '#84cc16' },
+  FOLLOW_UP_MEETING: { label: 'Follow-up Meeting', icon: '🔄', color: '#ec4899' }
+};
+const typeMeta = (type: string) => TYPE_META[type] || { label: type.replace(/_/g, ' '), icon: '📅', color: '#6b7280' };
+
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const HOUR_HEIGHT = 64; // px per hour in the day timetable
+
+const dayKey = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const isSameDay = (a: Date, b: Date) => dayKey(a) === dayKey(b);
+const toMinutes = (t: string) => {
+  const [h, m] = t.split(':').map(Number);
+  return h * 60 + (m || 0);
+};
+const meetingEnd = (m: Meeting) =>
+  m.endTime ? toMinutes(m.endTime) : toMinutes(m.startTime) + (m.duration || 60);
+const formatTime12 = (t: string) => {
+  const [h, m] = t.split(':').map(Number);
+  const suffix = h >= 12 ? 'PM' : 'AM';
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${suffix}`;
+};
+const formatHour = (h: number) => `${h % 12 || 12} ${h >= 12 ? 'PM' : 'AM'}`;
+
+// Monday-first 6-week grid covering the month
+const buildMonthGrid = (month: Date) => {
+  const first = new Date(month.getFullYear(), month.getMonth(), 1);
+  const offset = (first.getDay() + 6) % 7;
+  const start = new Date(first);
+  start.setDate(first.getDate() - offset);
+  return Array.from({ length: 42 }, (_, i) => {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
+    return d;
+  });
+};
+
+// Assign side-by-side lanes to overlapping meetings
+const layoutDay = (items: Meeting[]) => {
+  const sorted = [...items].sort((a, b) => toMinutes(a.startTime) - toMinutes(b.startTime));
+  const placed: { meeting: Meeting; lane: number; lanes: number }[] = [];
+  let cluster: { meeting: Meeting; lane: number; lanes: number }[] = [];
+  let clusterEnd = -1;
+  const laneEnds: number[] = [];
+
+  const flush = () => {
+    const lanes = Math.max(1, ...cluster.map((c) => c.lane + 1));
+    cluster.forEach((c) => placed.push({ ...c, lanes }));
+    cluster = [];
+    laneEnds.length = 0;
+  };
+
+  sorted.forEach((m) => {
+    const start = toMinutes(m.startTime);
+    const end = meetingEnd(m);
+    if (cluster.length && start >= clusterEnd) flush();
+    let lane = laneEnds.findIndex((e) => e <= start);
+    if (lane === -1) lane = laneEnds.length;
+    laneEnds[lane] = end;
+    cluster.push({ meeting: m, lane, lanes: 1 });
+    clusterEnd = Math.max(clusterEnd, end);
+  });
+  if (cluster.length) flush();
+  return placed;
+};
 
 const AdminCalendar: React.FC = () => {
   const navigate = useNavigate();
+  const today = new Date();
+
+  const [currentMonth, setCurrentMonth] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
+  const [selectedDate, setSelectedDate] = useState(today);
   const [meetings, setMeetings] = useState<Meeting[]>([]);
-  const [todaysMeetings, setTodaysMeetings] = useState<Meeting[]>([]);
-  const [upcomingMeetings, setUpcomingMeetings] = useState<Meeting[]>([]);
   const [loading, setLoading] = useState(true);
-  const [view, setView] = useState<'all' | 'today' | 'upcoming'>('all');
-  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [error, setError] = useState('');
+  const [showCancelled, setShowCancelled] = useState(false);
+  const [activeMeeting, setActiveMeeting] = useState<Meeting | null>(null);
+  const [actionLoading, setActionLoading] = useState(false);
+  const [now, setNow] = useState(new Date());
 
-  useEffect(() => {
-    fetchMeetings();
-  }, []);
+  const grid = useMemo(() => buildMonthGrid(currentMonth), [currentMonth]);
 
-  const fetchMeetings = async () => {
+  const fetchMeetings = useCallback(async () => {
     try {
       setLoading(true);
-      
-      const [allData, todayData, upcomingData] = await Promise.all([
-        meetingService.getAllMeetings(),
-        meetingService.getTodaysMeetings(),
-        meetingService.getUpcomingMeetings(10)
-      ]);
-
-      setMeetings(allData.meetings || []);
-      setTodaysMeetings(todayData.meetings || []);
-      setUpcomingMeetings(upcomingData.meetings || []);
-    } catch (error) {
-      console.error('Error fetching meetings:', error);
+      setError('');
+      const start = new Date(grid[0]);
+      const end = new Date(grid[grid.length - 1]);
+      end.setHours(23, 59, 59, 999);
+      const response = await meetingService.getAllMeetings({
+        startDate: start.toISOString(),
+        endDate: end.toISOString(),
+        limit: 1000
+      });
+      setMeetings(response.data?.meetings || []);
+    } catch (err: any) {
+      console.error('Error fetching meetings:', err);
+      setError(err?.response?.data?.error || 'Failed to load meetings');
     } finally {
       setLoading(false);
     }
-  };
+  }, [grid]);
 
-  const getDisplayMeetings = () => {
-    if (view === 'today') return todaysMeetings;
-    if (view === 'upcoming') return upcomingMeetings;
-    return meetings;
-  };
+  useEffect(() => {
+    fetchMeetings();
+  }, [fetchMeetings]);
 
-  const getMeetingTypeIcon = (type: string) => {
-    const icons: { [key: string]: string } = {
-      'SITE_VISIT': '🏘️',
-      'PHONE_CALL': '📞',
-      'ONLINE_MEETING': '💻',
-      'OFFICE_MEETING': '🏢',
-      'DOCUMENT_VERIFICATION': '📄',
-      'PAYMENT_DISCUSSION': '💰',
-      'FOLLOW_UP_MEETING': '🔄'
-    };
-    return icons[type] || '📅';
-  };
+  // Keep the "now" line in the timetable current
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60000);
+    return () => clearInterval(timer);
+  }, []);
 
-  const getMeetingStatusClass = (status: string) => {
-    const classMap: { [key: string]: string } = {
-      'SCHEDULED': 'status-scheduled',
-      'COMPLETED': 'status-completed',
-      'CANCELLED': 'status-cancelled',
-      'RESCHEDULED': 'status-rescheduled'
-    };
-    return classMap[status] || 'status-default';
-  };
+  const visibleMeetings = useMemo(
+    () => meetings.filter((m) => showCancelled || m.status !== 'CANCELLED'),
+    [meetings, showCancelled]
+  );
 
-  const handleCompleteMeeting = async (meetingId: string) => {
-    try {
-      await meetingService.completeMeeting(meetingId, 'Meeting completed successfully');
-      fetchMeetings();
-      alert('Meeting marked as completed');
-    } catch (error) {
-      console.error('Error completing meeting:', error);
-      alert('Failed to complete meeting');
-    }
-  };
-
-  const handleCancelMeeting = async (meetingId: string) => {
-    const reason = prompt('Enter cancellation reason:');
-    if (!reason) return;
-
-    try {
-      await meetingService.cancelMeeting(meetingId, reason);
-      fetchMeetings();
-      alert('Meeting cancelled');
-    } catch (error) {
-      console.error('Error cancelling meeting:', error);
-      alert('Failed to cancel meeting');
-    }
-  };
-
-  const groupMeetingsByDate = (meetings: Meeting[]) => {
-    const grouped: { [key: string]: Meeting[] } = {};
-    
-    meetings.forEach(meeting => {
-      const date = new Date(meeting.meetingDate).toLocaleDateString('en-US', {
-        weekday: 'long',
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
-      });
-      
-      if (!grouped[date]) {
-        grouped[date] = [];
-      }
-      grouped[date].push(meeting);
+  const meetingsByDay = useMemo(() => {
+    const map: { [key: string]: Meeting[] } = {};
+    visibleMeetings.forEach((m) => {
+      const key = dayKey(new Date(m.date));
+      (map[key] = map[key] || []).push(m);
     });
+    Object.values(map).forEach((list) => list.sort((a, b) => toMinutes(a.startTime) - toMinutes(b.startTime)));
+    return map;
+  }, [visibleMeetings]);
 
-    return grouped;
+  const selectedMeetings = meetingsByDay[dayKey(selectedDate)] || [];
+
+  // Timetable hours: 8 AM – 8 PM, widened to fit any meeting outside that range
+  const [startHour, endHour] = useMemo(() => {
+    let s = 8;
+    let e = 20;
+    selectedMeetings.forEach((m) => {
+      s = Math.min(s, Math.floor(toMinutes(m.startTime) / 60));
+      e = Math.max(e, Math.ceil(meetingEnd(m) / 60));
+    });
+    return [s, Math.min(e, 24)];
+  }, [selectedMeetings]);
+
+  const stats = useMemo(() => {
+    const scheduled = meetings.filter((m) => m.status === 'SCHEDULED');
+    const todayKey = dayKey(today);
+    const weekEnd = new Date(today);
+    weekEnd.setDate(today.getDate() + 7);
+    return {
+      today: scheduled.filter((m) => dayKey(new Date(m.date)) === todayKey).length,
+      week: scheduled.filter((m) => {
+        const d = new Date(m.date);
+        return d >= new Date(today.getFullYear(), today.getMonth(), today.getDate()) && d < weekEnd;
+      }).length,
+      month: meetings.filter(
+        (m) => new Date(m.date).getMonth() === currentMonth.getMonth() && m.status !== 'CANCELLED'
+      ).length,
+      completed: meetings.filter(
+        (m) => m.status === 'COMPLETED' && new Date(m.date).getMonth() === currentMonth.getMonth()
+      ).length
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [meetings, currentMonth]);
+
+  const goToMonth = (delta: number) =>
+    setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + delta, 1));
+
+  const goToday = () => {
+    setCurrentMonth(new Date(today.getFullYear(), today.getMonth(), 1));
+    setSelectedDate(today);
   };
 
-  const displayMeetings = getDisplayMeetings();
-  const groupedMeetings = groupMeetingsByDate(displayMeetings);
+  const selectDay = (d: Date) => {
+    setSelectedDate(d);
+    if (d.getMonth() !== currentMonth.getMonth()) {
+      setCurrentMonth(new Date(d.getFullYear(), d.getMonth(), 1));
+    }
+  };
 
-  if (loading) {
-    return (
-      <div className="admin-calendar">
-        <div className="page-header">
-          <h1>Meeting Calendar</h1>
-        </div>
-        <div className="loading-spinner">Loading meetings...</div>
-      </div>
-    );
-  }
+  const shiftSelectedDay = (delta: number) => {
+    const d = new Date(selectedDate);
+    d.setDate(d.getDate() + delta);
+    selectDay(d);
+  };
+
+  const handleComplete = async (meeting: Meeting) => {
+    setActionLoading(true);
+    try {
+      await meetingService.completeMeeting(meeting._id);
+      setActiveMeeting(null);
+      await fetchMeetings();
+    } catch (err: any) {
+      alert(err?.response?.data?.error || 'Failed to complete meeting');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleCancel = async (meeting: Meeting) => {
+    if (!confirm(`Cancel the meeting with ${meeting.customerId?.fullName || 'this customer'}?`)) return;
+    setActionLoading(true);
+    try {
+      await meetingService.cancelMeeting(meeting._id);
+      setActiveMeeting(null);
+      await fetchMeetings();
+    } catch (err: any) {
+      alert(err?.response?.data?.error || 'Failed to cancel meeting');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const monthLabel = currentMonth.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+  const selectedLabel = selectedDate.toLocaleDateString('en-IN', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  });
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  const showNowLine =
+    isSameDay(selectedDate, now) && nowMinutes >= startHour * 60 && nowMinutes <= endHour * 60;
 
   return (
-    <div className="admin-calendar">
-      <div className="page-header">
+    <div className="cal-page">
+      {/* Header */}
+      <div className="cal-header">
         <div>
           <h1>Meeting Calendar</h1>
-          <p className="page-subtitle">Schedule and manage customer meetings</p>
+          <p className="cal-subtitle">Your schedule of customer meetings and site visits</p>
         </div>
-        <div className="header-actions">
-          <button className="create-meeting-btn" onClick={() => setShowCreateModal(true)}>
-            + Schedule Meeting
-          </button>
-          <button className="back-btn" onClick={() => navigate('/admin/leads/dashboard')}>
-            ← Dashboard
-          </button>
+        <label className="cal-toggle">
+          <input type="checkbox" checked={showCancelled} onChange={(e) => setShowCancelled(e.target.checked)} />
+          <span>Show cancelled</span>
+        </label>
+      </div>
+
+      {/* Stats */}
+      <div className="cal-stats">
+        <div className="cal-stat cal-stat-today">
+          <span className="cal-stat-label">Today</span>
+          <span className="cal-stat-value">{stats.today}</span>
+          <span className="cal-stat-hint">meetings scheduled</span>
+        </div>
+        <div className="cal-stat cal-stat-week">
+          <span className="cal-stat-label">Next 7 days</span>
+          <span className="cal-stat-value">{stats.week}</span>
+          <span className="cal-stat-hint">upcoming</span>
+        </div>
+        <div className="cal-stat cal-stat-month">
+          <span className="cal-stat-label">{currentMonth.toLocaleDateString('en-IN', { month: 'long' })}</span>
+          <span className="cal-stat-value">{stats.month}</span>
+          <span className="cal-stat-hint">meetings this month</span>
+        </div>
+        <div className="cal-stat cal-stat-done">
+          <span className="cal-stat-label">Completed</span>
+          <span className="cal-stat-value">{stats.completed}</span>
+          <span className="cal-stat-hint">this month</span>
         </div>
       </div>
 
-      {/* Stats Cards */}
-      <div className="calendar-stats">
-        <div className="stat-card">
-          <div className="stat-icon">📅</div>
-          <div className="stat-content">
-            <h3>Total Meetings</h3>
-            <p className="stat-number">{meetings.length}</p>
-          </div>
+      {error && (
+        <div className="cal-error">
+          {error}
+          <button onClick={fetchMeetings}>Retry</button>
         </div>
-        <div className="stat-card">
-          <div className="stat-icon">📆</div>
-          <div className="stat-content">
-            <h3>Today's Meetings</h3>
-            <p className="stat-number">{todaysMeetings.length}</p>
-          </div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-icon">⏰</div>
-          <div className="stat-content">
-            <h3>Upcoming Meetings</h3>
-            <p className="stat-number">{upcomingMeetings.length}</p>
-          </div>
-        </div>
-      </div>
+      )}
 
-      {/* View Tabs */}
-      <div className="view-tabs">
-        <button 
-          className={`tab-btn ${view === 'all' ? 'active' : ''}`}
-          onClick={() => setView('all')}
-        >
-          All Meetings ({meetings.length})
-        </button>
-        <button 
-          className={`tab-btn ${view === 'today' ? 'active' : ''}`}
-          onClick={() => setView('today')}
-        >
-          Today ({todaysMeetings.length})
-        </button>
-        <button 
-          className={`tab-btn ${view === 'upcoming' ? 'active' : ''}`}
-          onClick={() => setView('upcoming')}
-        >
-          Upcoming ({upcomingMeetings.length})
-        </button>
-      </div>
-
-      {/* Meetings List - Grouped by Date */}
-      <div className="meetings-container">
-        {Object.keys(groupedMeetings).length > 0 ? (
-          Object.entries(groupedMeetings).map(([date, dateMeetings]) => (
-            <div key={date} className="date-group">
-              <div className="date-header">
-                <h2>{date}</h2>
-                <span className="meeting-count">{dateMeetings.length} meeting(s)</span>
-              </div>
-
-              <div className="meetings-list">
-                {dateMeetings.map((meeting) => (
-                  <div key={meeting._id} className="meeting-card">
-                    <div className="meeting-time">
-                      <span className="time-icon">🕐</span>
-                      <span className="time-text">{meeting.meetingTime}</span>
-                    </div>
-
-                    <div className="meeting-details">
-                      <div className="meeting-header-row">
-                        <div className="meeting-type">
-                          <span className="type-icon">{getMeetingTypeIcon(meeting.meetingType)}</span>
-                          <span className="type-text">{meeting.meetingType.replace(/_/g, ' ')}</span>
-                        </div>
-                        <span className={`meeting-status ${getMeetingStatusClass(meeting.status)}`}>
-                          {meeting.status}
-                        </span>
-                      </div>
-
-                      <div className="meeting-customer">
-                        <strong>{meeting.lead.customer.name}</strong>
-                        <span className="customer-phone">📱 {meeting.lead.customer.phone}</span>
-                      </div>
-
-                      <div className="meeting-plot">
-                        <span className="plot-label">Plot:</span>
-                        <span className="plot-value">
-                          {meeting.lead.plot.plotNumber} - {meeting.lead.plot.location}
-                        </span>
-                      </div>
-
-                      {meeting.location && (
-                        <div className="meeting-location">
-                          📍 {meeting.location}
-                        </div>
-                      )}
-
-                      {meeting.description && (
-                        <div className="meeting-description">
-                          <p>{meeting.description}</p>
-                        </div>
-                      )}
-
-                      <div className="meeting-meta">
-                        <span className="meeting-id">ID: {meeting.meetingId}</span>
-                        <span className="created-by">Created by: {meeting.createdBy.name}</span>
-                      </div>
-                    </div>
-
-                    {meeting.status === 'SCHEDULED' && (
-                      <div className="meeting-actions">
-                        <button 
-                          className="action-btn complete-btn"
-                          onClick={() => handleCompleteMeeting(meeting._id)}
-                        >
-                          ✓ Complete
-                        </button>
-                        <button 
-                          className="action-btn cancel-btn"
-                          onClick={() => handleCancelMeeting(meeting._id)}
-                        >
-                          ✕ Cancel
-                        </button>
-                        <button 
-                          className="action-btn view-btn"
-                          onClick={() => navigate(`/admin/leads/${meeting.lead._id}`)}
-                        >
-                          View Lead
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))
-        ) : (
-          <div className="no-meetings">
-            <p>No meetings scheduled for this view</p>
-            <button className="create-meeting-btn" onClick={() => setShowCreateModal(true)}>
-              + Schedule Your First Meeting
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Create Meeting Modal - Placeholder */}
-      {showCreateModal && (
-        <div className="modal-overlay" onClick={() => setShowCreateModal(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h2>Schedule Meeting</h2>
-              <button className="close-modal-btn" onClick={() => setShowCreateModal(false)}>
-                ✕
+      <div className="cal-layout">
+        {/* Month view */}
+        <section className="cal-card cal-month">
+          <div className="cal-month-toolbar">
+            <div className="cal-nav">
+              <button className="cal-icon-btn" onClick={() => goToMonth(-1)} aria-label="Previous month">
+                <ChevronLeft size={18} />
+              </button>
+              <h2>{monthLabel}</h2>
+              <button className="cal-icon-btn" onClick={() => goToMonth(1)} aria-label="Next month">
+                <ChevronRight size={18} />
               </button>
             </div>
-            <div className="modal-body">
-              <p>Meeting scheduling form will be implemented here.</p>
-              <p>For now, meetings are created when updating lead status or via API.</p>
+            <button className="cal-today-btn" onClick={goToday}>
+              Today
+            </button>
+          </div>
+
+          <div className="cal-weekdays">
+            {WEEKDAYS.map((d) => (
+              <div key={d}>{d}</div>
+            ))}
+          </div>
+
+          <div className={`cal-grid ${loading ? 'is-loading' : ''}`}>
+            {grid.map((d) => {
+              const key = dayKey(d);
+              const dayMeetings = meetingsByDay[key] || [];
+              const outside = d.getMonth() !== currentMonth.getMonth();
+              return (
+                <button
+                  key={key}
+                  className={[
+                    'cal-day',
+                    outside ? 'outside' : '',
+                    isSameDay(d, today) ? 'today' : '',
+                    isSameDay(d, selectedDate) ? 'selected' : '',
+                    dayMeetings.length ? 'has-events' : ''
+                  ].join(' ')}
+                  onClick={() => selectDay(d)}
+                >
+                  <span className="cal-day-number">{d.getDate()}</span>
+                  <div className="cal-day-events">
+                    {dayMeetings.slice(0, 2).map((m) => (
+                      <span
+                        key={m._id}
+                        className={`cal-chip ${m.status !== 'SCHEDULED' ? 'muted' : ''}`}
+                        style={{ borderLeftColor: typeMeta(m.meetingType).color }}
+                      >
+                        <b>{m.startTime}</b> {m.customerId?.fullName?.split(' ')[0] || ''}
+                      </span>
+                    ))}
+                    {dayMeetings.length > 2 && <span className="cal-more">+{dayMeetings.length - 2} more</span>}
+                  </div>
+                  {dayMeetings.length > 0 && (
+                    <span className="cal-dots">
+                      {dayMeetings.slice(0, 4).map((m) => (
+                        <i key={m._id} style={{ background: typeMeta(m.meetingType).color }} />
+                      ))}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="cal-legend">
+            {Object.entries(TYPE_META).map(([key, meta]) => (
+              <span key={key}>
+                <i style={{ background: meta.color }} /> {meta.label}
+              </span>
+            ))}
+          </div>
+        </section>
+
+        {/* Day timetable */}
+        <section className="cal-card cal-day-panel">
+          <div className="cal-day-toolbar">
+            <button className="cal-icon-btn" onClick={() => shiftSelectedDay(-1)} aria-label="Previous day">
+              <ChevronLeft size={18} />
+            </button>
+            <div className="cal-day-title">
+              <h2>{selectedLabel}</h2>
+              <span>
+                {selectedMeetings.length === 0
+                  ? 'No meetings'
+                  : `${selectedMeetings.length} meeting${selectedMeetings.length > 1 ? 's' : ''}`}
+              </span>
+            </div>
+            <button className="cal-icon-btn" onClick={() => shiftSelectedDay(1)} aria-label="Next day">
+              <ChevronRight size={18} />
+            </button>
+          </div>
+
+          {selectedMeetings.length === 0 && !loading ? (
+            <div className="cal-empty">
+              <CalendarDays size={40} />
+              <p>Nothing scheduled for this day</p>
+              <span>Meetings you schedule from an enquiry's Follow-up tab show up here.</span>
+            </div>
+          ) : (
+            <div className="cal-timetable" style={{ height: (endHour - startHour) * HOUR_HEIGHT }}>
+              {Array.from({ length: endHour - startHour + 1 }, (_, i) => startHour + i).map((h) => (
+                <div key={h} className="cal-hour" style={{ top: (h - startHour) * HOUR_HEIGHT }}>
+                  <span>{formatHour(h)}</span>
+                </div>
+              ))}
+
+              {showNowLine && (
+                <div
+                  className="cal-now"
+                  style={{ top: ((nowMinutes - startHour * 60) / 60) * HOUR_HEIGHT }}
+                />
+              )}
+
+              <div className="cal-events-layer">
+                {layoutDay(selectedMeetings).map(({ meeting: m, lane, lanes }) => {
+                  const start = toMinutes(m.startTime);
+                  const end = meetingEnd(m);
+                  const meta = typeMeta(m.meetingType);
+                  const height = Math.max(((end - start) / 60) * HOUR_HEIGHT - 4, 28);
+                  return (
+                    <button
+                      key={m._id}
+                      className={`cal-event status-${m.status.toLowerCase()}`}
+                      style={{
+                        top: ((start - startHour * 60) / 60) * HOUR_HEIGHT + 2,
+                        height,
+                        left: `calc(${(lane / lanes) * 100}% + 2px)`,
+                        width: `calc(${100 / lanes}% - 6px)`,
+                        background: `${meta.color}1a`,
+                        borderLeftColor: meta.color
+                      }}
+                      onClick={() => setActiveMeeting(m)}
+                    >
+                      <span className="cal-event-time">
+                        {formatTime12(m.startTime)} – {formatTime12(m.endTime || `${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`)}
+                      </span>
+                      <span className="cal-event-title">
+                        {meta.icon} {m.customerId?.fullName || m.title}
+                      </span>
+                      {height > 50 && (
+                        <span className="cal-event-sub">
+                          {meta.label}
+                          {m.plotId?.caseId ? ` · ${m.plotId.caseId}` : ''}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
+
+      {/* Meeting details */}
+      {activeMeeting && (
+        <div className="cal-modal-overlay" onClick={() => setActiveMeeting(null)}>
+          <div className="cal-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+            <div className="cal-modal-head" style={{ borderTopColor: typeMeta(activeMeeting.meetingType).color }}>
+              <div>
+                <span className="cal-modal-type" style={{ color: typeMeta(activeMeeting.meetingType).color }}>
+                  {typeMeta(activeMeeting.meetingType).icon} {typeMeta(activeMeeting.meetingType).label}
+                </span>
+                <h3>{activeMeeting.customerId?.fullName || activeMeeting.title}</h3>
+                <span className={`cal-status status-${activeMeeting.status.toLowerCase()}`}>
+                  {activeMeeting.status.replace(/_/g, ' ')}
+                </span>
+              </div>
+              <button className="cal-icon-btn" onClick={() => setActiveMeeting(null)} aria-label="Close">
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="cal-modal-body">
+              <div className="cal-detail">
+                <Clock size={16} />
+                <span>
+                  {new Date(activeMeeting.date).toLocaleDateString('en-IN', {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric'
+                  })}
+                  <br />
+                  <b>
+                    {formatTime12(activeMeeting.startTime)}
+                    {activeMeeting.endTime ? ` – ${formatTime12(activeMeeting.endTime)}` : ''}
+                  </b>
+                </span>
+              </div>
+              {activeMeeting.customerId?.phoneNumber && (
+                <div className="cal-detail">
+                  <Phone size={16} />
+                  <a href={`tel:${activeMeeting.customerId.phoneNumber}`}>{activeMeeting.customerId.phoneNumber}</a>
+                </div>
+              )}
+              {activeMeeting.customerId?.email && (
+                <div className="cal-detail">
+                  <Mail size={16} />
+                  <span>{activeMeeting.customerId.email}</span>
+                </div>
+              )}
+              {activeMeeting.plotId && (
+                <div className="cal-detail">
+                  <MapPin size={16} />
+                  <span>
+                    Plot {activeMeeting.plotId.caseId}
+                    {activeMeeting.plotId.publicArea ? ` · ${activeMeeting.plotId.publicArea}` : ''}
+                    {activeMeeting.plotId.publicCity ? `, ${activeMeeting.plotId.publicCity}` : ''}
+                  </span>
+                </div>
+              )}
+              {activeMeeting.location && (
+                <div className="cal-detail">
+                  <MapPin size={16} />
+                  <span>Meeting at: {activeMeeting.location}</span>
+                </div>
+              )}
+              {activeMeeting.assignedTo?.fullName && (
+                <div className="cal-detail">
+                  <UserIcon size={16} />
+                  <span>Assigned to {activeMeeting.assignedTo.fullName}</span>
+                </div>
+              )}
+              {activeMeeting.description && (
+                <div className="cal-notes">
+                  <span>Call discussion</span>
+                  <p>{activeMeeting.description}</p>
+                </div>
+              )}
+              {activeMeeting.conflictWarning && (
+                <div className="cal-warning">⚠️ This meeting overlaps with another meeting.</div>
+              )}
+            </div>
+
+            <div className="cal-modal-actions">
+              {activeMeeting.plotId?._id && (
+                <button
+                  className="cal-btn ghost"
+                  onClick={() => navigate(`/admin/leads/interested-plot-users/${activeMeeting.plotId!._id}`)}
+                >
+                  Open plot enquiries
+                </button>
+              )}
+              {activeMeeting.status === 'SCHEDULED' && (
+                <>
+                  <button className="cal-btn danger" disabled={actionLoading} onClick={() => handleCancel(activeMeeting)}>
+                    Cancel meeting
+                  </button>
+                  <button className="cal-btn success" disabled={actionLoading} onClick={() => handleComplete(activeMeeting)}>
+                    ✓ Mark completed
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>

@@ -24,6 +24,7 @@ import ComprehensiveServicesAdmin from './pages/Admin/ComprehensiveServicesAdmin
 import LegalAssistanceAdmin from './pages/Admin/LegalAssistanceAdmin';
 // Lead Management Components - Phase 2
 import InterestedPlotUsers from './pages/Admin/InterestedPlotUsers/InterestedPlotUsers';
+import PlotInterestedUsers from './pages/Admin/InterestedPlotUsers/PlotInterestedUsers';
 import AdminCalendar from './pages/Admin/AdminCalendar/AdminCalendar';
 import FollowUpTickets from './pages/Admin/FollowUpTickets/FollowUpTickets';
 import AvailablePlots from './pages/AvailablePlots/AvailablePlots';
@@ -36,7 +37,8 @@ import ResaleFlatPurchaseForm from './pages/FlatServices/ResaleFlatPurchaseForm'
 import FlatServiceSuccess from './pages/FlatServices/FlatServiceSuccess';
 import UniversalFlatForm from './pages/FlatServices/UniversalFlatForm';
 import PartnershipFormWorking from './pages/ComprehensiveServices/PartnershipFormWorking';
-import InvestmentFormWorking from './pages/ComprehensiveServices/InvestmentFormWorking';
+import InvestmentPartnershipPage from './pages/InvestmentPartnership/InvestmentPartnershipPage';
+import InvestmentEnquiryForm from './pages/InvestmentPartnership/InvestmentEnquiryForm';
 import NRIServiceFormWorking from './pages/ComprehensiveServices/NRIServiceFormWorking';
 import SiteVisitFormWorking from './pages/ComprehensiveServices/SiteVisitFormWorking';
 import VastuAdvisoryFormWorking from './pages/ComprehensiveServices/VastuAdvisoryFormWorking';
@@ -94,6 +96,7 @@ const App: React.FC = () => {
 
                         {/* Lead Management Routes - Phase 2 */}
                         <Route path="leads/interested-plot-users" element={<InterestedPlotUsers />} />
+                        <Route path="leads/interested-plot-users/:plotId" element={<PlotInterestedUsers />} />
                         <Route path="calendar" element={<AdminCalendar />} />
                         <Route path="followups" element={<FollowUpTickets />} />
                     </Route>
@@ -116,7 +119,6 @@ const App: React.FC = () => {
                     <Route path="/sell" element={<LayoutWithHeader><PlaceholderPage title="Sell Properties" /></LayoutWithHeader>} />
                     <Route path="/rent" element={<LayoutWithHeader><PlaceholderPage title="Rent / Lease" /></LayoutWithHeader>} />
                     <Route path="/partnership" element={<LayoutWithHeader><PlaceholderPage title="Partnership" /></LayoutWithHeader>} />
-                    <Route path="/investment" element={<LayoutWithHeader><PlaceholderPage title="Investment" /></LayoutWithHeader>} />
                     <Route path="/nri" element={<LayoutWithHeader><PlaceholderPage title="NRI Services" /></LayoutWithHeader>} />
                     <Route path="/about" element={<LayoutWithHeader><AboutPage /></LayoutWithHeader>} />
                     <Route path="/contact" element={<LayoutWithHeader><ContactPage /></LayoutWithHeader>} />
@@ -166,7 +168,8 @@ const App: React.FC = () => {
                     {/* Comprehensive Services Routes */}
                     <Route path="/partnership" element={<LayoutWithHeader><PartnershipFormWorking /></LayoutWithHeader>} />
                     <Route path="/company-partnership" element={<LayoutWithHeader><CompanyPartnershipFormWorking /></LayoutWithHeader>} />
-                    <Route path="/investment" element={<LayoutWithHeader><InvestmentFormWorking /></LayoutWithHeader>} />
+                    <Route path="/investment" element={<LayoutWithHeader><InvestmentPartnershipPage /></LayoutWithHeader>} />
+                    <Route path="/investment/enquire" element={<LayoutWithHeader><PrivateRoute><InvestmentEnquiryForm /></PrivateRoute></LayoutWithHeader>} />
                     <Route path="/nri-service" element={<LayoutWithHeader><NRIServiceFormWorking /></LayoutWithHeader>} />
                     <Route path="/farm-development" element={<LayoutWithHeader><FarmDevelopmentFormWorking /></LayoutWithHeader>} />
                     <Route path="/site-visit" element={<LayoutWithHeader><SiteVisitFormWorking /></LayoutWithHeader>} />

@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { adminService } from '../../services/adminService';
 import DocumentViewer from '../../components/DocumentViewer/DocumentViewer';
+import PhotoGallery from '../../components/PhotoGallery/PhotoGallery';
 import {
     Eye,
     MapPin,
@@ -205,7 +206,14 @@ const PlotRequests: React.FC = () => {
                                     </div>
                                 </div>
 
-                                <p className="plot-service">{plot.subService.replace(/_/g, ' ')}</p>
+                                <p className="plot-service">
+                                    {plot.subService.replace(/_/g, ' ')}
+                                    {plot.service === 'FLAT_SERVICES' && (plot.uploadedDocuments || []).some((d) => d.mimetype?.startsWith('image/')) && (
+                                        <span className="plot-photo-count" title="Photos attached">
+                                            {' '}· 📷 {(plot.uploadedDocuments || []).filter((d) => d.mimetype?.startsWith('image/')).length}
+                                        </span>
+                                    )}
+                                </p>
 
                                 <div className="plot-card-body">
                                     <div className="plot-info-grid">
@@ -440,16 +448,37 @@ const PlotRequests: React.FC = () => {
                             {selectedPlot.requestData.plotSize && <p><strong>Plot Size:</strong> {selectedPlot.requestData.plotSize}</p>}
                             {selectedPlot.requestData.expectedPrice && <p><strong>Expected Price:</strong> {selectedPlot.requestData.expectedPrice}</p>}
                             {selectedPlot.requestData.priceRange && <p><strong>Price Range:</strong> {selectedPlot.requestData.priceRange}</p>}
+                            {selectedPlot.requestData.locality && <p><strong>Locality:</strong> {selectedPlot.requestData.locality}</p>}
+                            {selectedPlot.requestData.bhkType && <p><strong>BHK Type:</strong> {selectedPlot.requestData.bhkType}</p>}
+                            {selectedPlot.requestData.carpetArea && <p><strong>Carpet Area:</strong> {selectedPlot.requestData.carpetArea} sq.ft</p>}
+                            {selectedPlot.requestData.floor && <p><strong>Floor:</strong> {selectedPlot.requestData.floor}</p>}
+                            {selectedPlot.requestData.furnishingStatus && <p><strong>Furnishing:</strong> {selectedPlot.requestData.furnishingStatus}</p>}
+                            {selectedPlot.requestData.parkingSpaces && <p><strong>Parking:</strong> {selectedPlot.requestData.parkingSpaces}</p>}
+                            {selectedPlot.requestData.askingPrice && <p><strong>Asking Price:</strong> ₹{Number(selectedPlot.requestData.askingPrice).toLocaleString('en-IN')}</p>}
+                            {selectedPlot.requestData.propertyDescription && <p><strong>Description:</strong> {selectedPlot.requestData.propertyDescription}</p>}
                         </div>
 
-                        {selectedPlot.uploadedDocuments && selectedPlot.uploadedDocuments.length > 0 && (
-                            <div className="detail-section">
-                                <DocumentViewer
-                                    caseId={selectedPlot.caseId}
-                                    documents={selectedPlot.uploadedDocuments}
-                                />
-                            </div>
-                        )}
+                        {(() => {
+                            const docs = selectedPlot.uploadedDocuments || [];
+                            const photos = selectedPlot.service === 'FLAT_SERVICES'
+                                ? docs.filter((d) => d.mimetype?.startsWith('image/'))
+                                : [];
+                            const otherDocs = docs.filter((d) => !photos.includes(d));
+                            return (
+                                <>
+                                    {photos.length > 0 && (
+                                        <div className="detail-section">
+                                            <PhotoGallery caseId={selectedPlot.caseId} photos={photos} title="Flat Photos" />
+                                        </div>
+                                    )}
+                                    {otherDocs.length > 0 && (
+                                        <div className="detail-section">
+                                            <DocumentViewer caseId={selectedPlot.caseId} documents={otherDocs} />
+                                        </div>
+                                    )}
+                                </>
+                            );
+                        })()}
                     </div>
                 </div>
             )

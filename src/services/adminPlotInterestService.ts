@@ -56,8 +56,11 @@ export const adminPlotInterestService = {
         filters?: {
             contactStatus?: string;
             sortingStatus?: string;
+            search?: string;
             sortBy?: string;
             sortOrder?: string;
+            page?: number;
+            limit?: number;
         }
     ) => {
         const response = await axios.get(`${API_URL}/by-plot/${plotId}`, {
@@ -106,6 +109,35 @@ export const adminPlotInterestService = {
             { interestIds, sortingStatus },
             { headers: getAuthHeader() }
         );
+        return response.data;
+    },
+
+    // Follow-up: log what was discussed on the call and optionally schedule a meeting
+    addFollowUp: async (
+        id: string,
+        data: {
+            callResult: string;
+            discussion?: string;
+            meeting?: {
+                date: string; // YYYY-MM-DD
+                startTime: string; // HH:mm
+                duration?: number;
+                meetingType?: string;
+                location?: string;
+            };
+        }
+    ) => {
+        const response = await axios.post(`${API_URL}/${id}/follow-ups`, data, {
+            headers: getAuthHeader()
+        });
+        return response.data;
+    },
+
+    // Follow-up history (calls + meetings) for an enquiry
+    getFollowUps: async (id: string) => {
+        const response = await axios.get(`${API_URL}/${id}/follow-ups`, {
+            headers: getAuthHeader()
+        });
         return response.data;
     },
 

@@ -242,3 +242,9 @@
         justify-content: center;
     }
 }
+.photo-section-hint {
+  margin: -6px 0 14px;
+  font-size: 14px;
+  color: #64748b;
+  line-height: 1.5;
+}

@@ -1,51 +1,35 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Filter, ChevronDown, Check } from 'lucide-react';
+import {
+  Search,
+  MapPin,
+  Maximize,
+  Users,
+  ArrowLeft,
+  ArrowRight,
+  LandPlot,
+  BarChart3,
+  BadgeCheck,
+  Hourglass,
+  Clock,
+  RefreshCw,
+  X
+} from 'lucide-react';
 import { adminPlotInterestService } from '../../../services/adminPlotInterestService';
-import LeadScoreBadge from '../../../components/LeadScoreBadge/LeadScoreBadge';
-import './InterestedPlotUsers.css';
+import { PlotSummary, SortingCounts, formatPrice, getApiErrorMessage } from './plotInterestUtils';
+import './InterestedPlotUsersPage.css';
 
-interface QualificationData {
-  budget?: string;
-  buyingTimeline?: string;
-  paymentMethod?: string;
-  preferredVisitDate?: string;
-}
-
-interface PlotInterest {
+interface PlotGroup {
   _id: string;
-  leadId: string;
-  customerId: {
-    _id: string;
-    fullName: string;
-    email: string;
-    phoneNumber: string;
-  };
-  plotId: {
-    _id: string;
-    caseId: string;
-    service: string;
-    subService: string;
-    requestData?: any;
-    metadata?: any;
-  };
-  status: string;
-  priority: string;
-  sortingStatus: string;
-  leadScore: number;
-  isQualified: boolean;
-  qualificationData?: QualificationData;
-  createdAt: string;
-  lastContactedAt?: string;
+  totalInterests: number;
+  latestInterestAt?: string;
+  plot: PlotSummary;
+  sortingCounts: SortingCounts;
 }
 
 interface Stats {
   totalInterests: number;
-  newEnquiries: number;
-  hotLeads: number;
-  converted: number;
   qualifiedLeads: number;
-  unqualifiedLeads: number;
 }
 
 interface SortingStatusBreakdown {
@@ -53,478 +37,267 @@ interface SortingStatusBreakdown {
   count: number;
 }
 
+type SortKey = 'latest' | 'most' | 'genuine' | 'pending';
+
+const SEGMENTS: { key: keyof SortingCounts; label: string; className: string }[] = [
+  { key: 'genuine', label: 'Genuine', className: 'genuine' },
+  { key: 'maybe', label: 'Maybe', className: 'maybe' },
+  { key: 'pending', label: 'Pending', className: 'pending' },
+  { key: 'notInterested', label: 'Not Int.', className: 'not-interested' }
+];
+
+const timeAgo = (value?: string) => {
+  if (!value) return 'No activity';
+  const diff = Date.now() - new Date(value).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins} min ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} hr${hours > 1 ? 's' : ''} ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days} day${days > 1 ? 's' : ''} ago`;
+  return new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+};
+
 const InterestedPlotUsers: React.FC = () => {
   const navigate = useNavigate();
-  const [interests, setInterests] = useState<PlotInterest[]>([]);
-  const [stats, setStats] = useState<Stats>({
-    totalInterests: 0,
-    newEnquiries: 0,
-    hotLeads: 0,
-    converted: 0,
-    qualifiedLeads: 0,
-    unqualifiedLeads: 0
-  });
+  const [plots, setPlots] = useState<PlotGroup[]>([]);
+  const [stats, setStats] = useState<Stats>({ totalInterests: 0, qualifiedLeads: 0 });
   const [sortingBreakdown, setSortingBreakdown] = useState<SortingStatusBreakdown[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedTab, setSelectedTab] = useState('ALL');
-  const [sortBy, setSortBy] = useState('leadScore');
-  const [sortOrder, setSortOrder] = useState('desc');
-  const [selectedLeads, setSelectedLeads] = useState<string[]>([]);
-  const [bulkActionLoading, setBulkActionLoading] = useState(false);
+  const [sortKey, setSortKey] = useState<SortKey>('latest');
 
-  useEffect(() => {
-    fetchData();
-  }, [selectedTab, sortBy, sortOrder]);
-
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       setLoading(true);
+      setError('');
 
-      // Fetch stats
-      const statsResponse = await adminPlotInterestService.getStats();
+      const [statsResponse, plotWiseResponse] = await Promise.all([
+        adminPlotInterestService.getStats(),
+        adminPlotInterestService.getPlotWiseInterests()
+      ]);
+
       if (statsResponse.success) {
         setStats(statsResponse.data.summary);
         setSortingBreakdown(statsResponse.data.sortingStatusBreakdown || []);
       }
-
-      // Fetch interests
-      const filters: any = { sortBy, sortOrder };
-      if (selectedTab !== 'ALL') {
-        filters.sortingStatus = selectedTab;
+      if (plotWiseResponse.success) {
+        setPlots(plotWiseResponse.data.plots || []);
       }
-
-      const response = await adminPlotInterestService.getAllPlotInterests(filters);
-      if (response.success) {
-        setInterests(response.data.interests || []);
-      }
-    } catch (error) {
-      console.error('Error fetching data:', error);
+    } catch (err) {
+      console.error('Error fetching plot-wise interests:', err);
+      setError(getApiErrorMessage(err, 'Failed to load interested plot users'));
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const getStatusColor = (status: string) => {
-    const colors: { [key: string]: string } = {
-      NEW_ENQUIRY: '#ff9800',
-      CONTACTED: '#2196f3',
-      INTERESTED: '#4caf50',
-      SITE_VISIT_SCHEDULED: '#00bcd4',
-      SITE_VISIT_COMPLETED: '#009688',
-      FOLLOW_UP_REQUIRED: '#ffc107',
-      NEGOTIATION: '#ff5722',
-      BOOKING_CONFIRMED: '#9c27b0',
-      CONVERTED: '#4caf50',
-      NOT_INTERESTED: '#f44336',
-      CANCELLED: '#9e9e9e'
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  const getSortingCount = (status: string) =>
+    sortingBreakdown.find((s) => s._id === status)?.count || 0;
+
+  const visiblePlots = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    const filtered = plots.filter((group) => {
+      if (!q) return true;
+      const { plot } = group;
+      return [plot.name, plot.caseId, plot.address, plot.area, plot.city]
+        .filter(Boolean)
+        .some((value) => String(value).toLowerCase().includes(q));
+    });
+    const sorters: { [key in SortKey]: (a: PlotGroup, b: PlotGroup) => number } = {
+      latest: (a, b) =>
+        new Date(b.latestInterestAt || 0).getTime() - new Date(a.latestInterestAt || 0).getTime(),
+      most: (a, b) => b.totalInterests - a.totalInterests,
+      genuine: (a, b) => b.sortingCounts.genuine - a.sortingCounts.genuine,
+      pending: (a, b) => b.sortingCounts.pending - a.sortingCounts.pending
     };
-    return colors[status] || '#757575';
-  };
+    return [...filtered].sort(sorters[sortKey]);
+  }, [plots, searchTerm, sortKey]);
 
-  const getSortingStatusBadge = (sortingStatus: string) => {
-    const badges: { [key: string]: { text: string; color: string; bg: string } } = {
-      PENDING: { text: 'Pending Review', color: '#f59e0b', bg: '#fef3c7' },
-      GENUINE: { text: 'Genuine', color: '#10b981', bg: '#d1fae5' },
-      MAYBE: { text: 'Maybe', color: '#3b82f6', bg: '#dbeafe' },
-      NOT_INTERESTED: { text: 'Not Interested', color: '#ef4444', bg: '#fee2e2' }
-    };
-    return badges[sortingStatus] || { text: sortingStatus, color: '#6b7280', bg: '#f3f4f6' };
-  };
-
-  const getTabCount = (tab: string) => {
-    if (tab === 'ALL') return stats.totalInterests;
-    const breakdown = sortingBreakdown.find((s) => s._id === tab);
-    return breakdown ? breakdown.count : 0;
-  };
-
-  const handleSortingStatusUpdate = async (interestId: string, newStatus: string) => {
-    try {
-      await adminPlotInterestService.updateSortingStatus(interestId, newStatus);
-      fetchData(); // Refresh data
-    } catch (error) {
-      console.error('Error updating sorting status:', error);
-      alert('Failed to update sorting status');
-    }
-  };
-
-  const handleBulkUpdate = async (sortingStatus: string) => {
-    if (selectedLeads.length === 0) {
-      alert('Please select at least one lead');
-      return;
-    }
-
-    if (!confirm(`Mark ${selectedLeads.length} lead(s) as ${sortingStatus.replace('_', ' ')}?`)) {
-      return;
-    }
-
-    setBulkActionLoading(true);
-    try {
-      await adminPlotInterestService.bulkUpdateSortingStatus(selectedLeads, sortingStatus);
-      setSelectedLeads([]);
-      fetchData();
-      alert('Successfully updated leads');
-    } catch (error) {
-      console.error('Error bulk updating:', error);
-      alert('Failed to bulk update');
-    } finally {
-      setBulkActionLoading(false);
-    }
-  };
-
-  const toggleLeadSelection = (leadId: string) => {
-    setSelectedLeads((prev) =>
-      prev.includes(leadId) ? prev.filter((id) => id !== leadId) : [...prev, leadId]
-    );
-  };
-
-  const toggleSelectAll = () => {
-    if (selectedLeads.length === filteredInterests.length) {
-      setSelectedLeads([]);
-    } else {
-      setSelectedLeads(filteredInterests.map((i) => i._id));
-    }
-  };
-
-  const formatBudget = (budget?: string) => {
-    if (!budget) return 'N/A';
-    const mapping: { [key: string]: string } = {
-      '10L-30L': '₹10L-₹30L',
-      '30L-50L': '₹30L-₹50L',
-      '50L-1CR': '₹50L-₹1Cr',
-      '1CR+': '₹1Cr+'
-    };
-    return mapping[budget] || budget;
-  };
-
-  const formatTimeline = (timeline?: string) => {
-    if (!timeline) return 'N/A';
-    const mapping: { [key: string]: string } = {
-      IMMEDIATE: 'Immediate',
-      '1-3_MONTHS': '1-3 Months',
-      '3-6_MONTHS': '3-6 Months',
-      '6+_MONTHS': '6+ Months'
-    };
-    return mapping[timeline] || timeline;
-  };
-
-  const formatPayment = (payment?: string) => {
-    if (!payment) return 'N/A';
-    return payment.charAt(0) + payment.slice(1).toLowerCase();
-  };
-
-  const filteredInterests = interests.filter((interest) => {
-    const searchLower = searchTerm.toLowerCase();
-    return (
-      interest.customerId?.fullName?.toLowerCase().includes(searchLower) ||
-      interest.customerId?.email?.toLowerCase().includes(searchLower) ||
-      interest.customerId?.phoneNumber?.toLowerCase().includes(searchLower) ||
-      interest.plotId?.caseId?.toLowerCase().includes(searchLower) ||
-      interest.leadId?.toLowerCase().includes(searchLower)
-    );
-  });
-
-  if (loading) {
-    return (
-      <div className="interested-plot-users-container">
-        <div className="page-header">
-          <h1>Interested Plot Users</h1>
-        </div>
-        <div className="loading-state">Loading interested users...</div>
-      </div>
-    );
-  }
+  const statCards = [
+    { label: 'Plots with interest', value: plots.length, hint: 'unique plots', icon: <LandPlot size={22} />, tone: 'blue' },
+    { label: 'Total enquiries', value: stats.totalInterests, hint: 'across all plots', icon: <BarChart3 size={22} />, tone: 'violet' },
+    { label: 'Genuine leads', value: getSortingCount('GENUINE'), hint: 'ready to follow up', icon: <BadgeCheck size={22} />, tone: 'green' },
+    { label: 'Pending review', value: getSortingCount('PENDING'), hint: 'need sorting', icon: <Hourglass size={22} />, tone: 'amber' }
+  ];
 
   return (
-    <div className="interested-plot-users-container">
-      <div className="page-header">
+    <div className="ipu-page">
+      {/* Header */}
+      <div className="ipu-header">
         <div>
-          <h1>Lead Qualification Dashboard</h1>
-          <p className="page-subtitle">Phase 1: Review and sort qualified plot leads</p>
+          <span className="ipu-eyebrow">Lead Management</span>
+          <h1>Interested Plot Users</h1>
+          <p>Every plot that customers have shown interest in, with their lead status at a glance.</p>
         </div>
-        <button className="back-btn" onClick={() => navigate('/admin/dashboard')}>
-          ← Back
-        </button>
+        <div className="ipu-header-actions">
+          <button className="ipu-btn ghost" onClick={fetchData} disabled={loading} title="Refresh">
+            <RefreshCw size={16} className={loading ? 'spin' : ''} /> Refresh
+          </button>
+          <button className="ipu-btn ghost" onClick={() => navigate('/admin/dashboard')}>
+            <ArrowLeft size={16} /> Dashboard
+          </button>
+        </div>
       </div>
 
-      {/* Stats Summary */}
-      <div className="stats-summary-row">
-        <div className="stat-box">
-          <div className="stat-icon">📊</div>
-          <div className="stat-content">
-            <div className="stat-label">Total Enquiries</div>
-            <div className="stat-value">{stats.totalInterests}</div>
-          </div>
-        </div>
-        <div className="stat-box">
-          <div className="stat-icon">✅</div>
-          <div className="stat-content">
-            <div className="stat-label">Qualified Leads</div>
-            <div className="stat-value">{stats.qualifiedLeads}</div>
-          </div>
-        </div>
-        <div className="stat-box">
-          <div className="stat-icon">🔥</div>
-          <div className="stat-content">
-            <div className="stat-label">Hot Leads (70+)</div>
-            <div className="stat-value">
-              {interests.filter((i) => i.leadScore >= 70).length}
+      {/* Stats */}
+      <div className="ipu-stats">
+        {statCards.map((s) => (
+          <div key={s.label} className={`ipu-stat tone-${s.tone}`}>
+            <div className="ipu-stat-icon">{s.icon}</div>
+            <div className="ipu-stat-text">
+              <span className="ipu-stat-label">{s.label}</span>
+              <span className="ipu-stat-value">{loading && !plots.length ? '–' : s.value}</span>
+              <span className="ipu-stat-hint">{s.hint}</span>
             </div>
           </div>
-        </div>
-        <div className="stat-box">
-          <div className="stat-icon">💚</div>
-          <div className="stat-content">
-            <div className="stat-label">Genuine</div>
-            <div className="stat-value">{getTabCount('GENUINE')}</div>
-          </div>
-        </div>
+        ))}
       </div>
 
-      {/* Sorting Status Tabs */}
-      <div className="tabs-container">
-        <div className="tabs">
-          {['ALL', 'PENDING', 'GENUINE', 'MAYBE', 'NOT_INTERESTED'].map((tab) => (
-            <button
-              key={tab}
-              className={`tab ${selectedTab === tab ? 'active' : ''}`}
-              onClick={() => setSelectedTab(tab)}
-            >
-              {tab.replace('_', ' ')}
-              <span className="tab-count">{getTabCount(tab)}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Filters and Sorting */}
-      <div className="filters-row">
-        <div className="search-box">
+      {/* Toolbar */}
+      <div className="ipu-toolbar">
+        <div className="ipu-search">
           <Search size={18} />
           <input
             type="text"
-            placeholder="Search by name, email, phone, lead ID..."
+            placeholder="Search by plot name, plot ID, area or city..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="search-input"
           />
+          {searchTerm && (
+            <button onClick={() => setSearchTerm('')} aria-label="Clear search">
+              <X size={16} />
+            </button>
+          )}
         </div>
-
-        <div className="sort-controls">
-          <label>Sort by:</label>
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            className="sort-select"
-          >
-            <option value="leadScore">Lead Score</option>
-            <option value="createdAt">Date</option>
-            <option value="status">Status</option>
-          </select>
-          <select
-            value={sortOrder}
-            onChange={(e) => setSortOrder(e.target.value)}
-            className="sort-select"
-          >
-            <option value="desc">High to Low</option>
-            <option value="asc">Low to High</option>
+        <div className="ipu-sort">
+          <label htmlFor="ipu-sort">Sort by</label>
+          <select id="ipu-sort" value={sortKey} onChange={(e) => setSortKey(e.target.value as SortKey)}>
+            <option value="latest">Latest enquiry</option>
+            <option value="most">Most interested</option>
+            <option value="genuine">Most genuine</option>
+            <option value="pending">Most pending</option>
           </select>
         </div>
+        {!loading && !error && (
+          <span className="ipu-count">
+            {visiblePlots.length} plot{visiblePlots.length === 1 ? '' : 's'}
+          </span>
+        )}
       </div>
 
-      {/* Bulk Actions */}
-      {selectedLeads.length > 0 && (
-        <div className="bulk-actions-bar">
-          <span className="bulk-selected-count">{selectedLeads.length} selected</span>
-          <div className="bulk-actions">
-            <button
-              className="bulk-action-btn genuine"
-              onClick={() => handleBulkUpdate('GENUINE')}
-              disabled={bulkActionLoading}
-            >
-              Mark as Genuine
-            </button>
-            <button
-              className="bulk-action-btn maybe"
-              onClick={() => handleBulkUpdate('MAYBE')}
-              disabled={bulkActionLoading}
-            >
-              Mark as Maybe
-            </button>
-            <button
-              className="bulk-action-btn not-interested"
-              onClick={() => handleBulkUpdate('NOT_INTERESTED')}
-              disabled={bulkActionLoading}
-            >
-              Mark as Not Interested
-            </button>
-            <button className="bulk-cancel-btn" onClick={() => setSelectedLeads([])}>
-              Cancel
-            </button>
-          </div>
+      {/* Cards */}
+      {loading && plots.length === 0 ? (
+        <div className="ipu-grid">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="ipu-card ipu-skeleton">
+              <span />
+              <span />
+              <span />
+              <span />
+            </div>
+          ))}
         </div>
-      )}
-
-      {/* Select All */}
-      {filteredInterests.length > 0 && (
-        <div className="select-all-row">
-          <label className="checkbox-label">
-            <input
-              type="checkbox"
-              checked={
-                selectedLeads.length === filteredInterests.length && filteredInterests.length > 0
-              }
-              onChange={toggleSelectAll}
-            />
-            <span>Select All ({filteredInterests.length})</span>
-          </label>
+      ) : error ? (
+        <div className="ipu-empty error">
+          <p>{error}</p>
+          <button className="ipu-btn primary" onClick={fetchData}>
+            <RefreshCw size={16} /> Try again
+          </button>
         </div>
-      )}
-
-      {/* Leads List */}
-      <div className="leads-list">
-        {filteredInterests.length > 0 ? (
-          filteredInterests.map((interest) => (
-            <div key={interest._id} className="lead-card">
-              {/* Selection Checkbox */}
-              <div className="lead-card-select">
-                <input
-                  type="checkbox"
-                  checked={selectedLeads.includes(interest._id)}
-                  onChange={() => toggleLeadSelection(interest._id)}
-                  onClick={(e) => e.stopPropagation()}
-                />
-              </div>
-
-              <div className="lead-card-main">
-                <div className="lead-card-header">
-                  <div className="lead-title">
-                    <strong>{interest.plotId?.caseId || 'N/A'}</strong>
-                    <span className="lead-id">ID: {interest.leadId}</span>
-                  </div>
-                  <div className="lead-badges">
-                    {interest.isQualified && <LeadScoreBadge score={interest.leadScore} size="small" />}
-                    <span
-                      className="sorting-status-badge"
-                      style={{
-                        color: getSortingStatusBadge(interest.sortingStatus).color,
-                        backgroundColor: getSortingStatusBadge(interest.sortingStatus).bg
-                      }}
-                    >
-                      {getSortingStatusBadge(interest.sortingStatus).text}
-                    </span>
-                  </div>
+      ) : visiblePlots.length === 0 ? (
+        <div className="ipu-empty">
+          <LandPlot size={44} />
+          <p>{searchTerm ? 'No plots match your search' : 'No interest requests yet'}</p>
+          <span>
+            {searchTerm
+              ? 'Try a different plot ID, area or city.'
+              : 'When a customer taps “I am interested” on a plot, it will appear here.'}
+          </span>
+          {searchTerm && (
+            <button className="ipu-btn ghost" onClick={() => setSearchTerm('')}>
+              Clear search
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="ipu-grid">
+          {visiblePlots.map((group) => {
+            const { plot, sortingCounts } = group;
+            const total = group.totalInterests || 1;
+            return (
+              <article key={group._id} className="ipu-card">
+                <div className="ipu-card-top">
+                  <span className="ipu-plot-id">{plot.caseId || 'No plot ID'}</span>
+                  <span className="ipu-interest-badge">
+                    <Users size={14} /> {group.totalInterests} interested
+                  </span>
                 </div>
 
-                <div className="lead-card-body">
-                  <div className="customer-section">
-                    <div className="info-row">
-                      <span className="icon">👤</span>
-                      <span className="label">{interest.customerId?.fullName || 'N/A'}</span>
-                    </div>
-                    <div className="info-row">
-                      <span className="icon">📞</span>
-                      <span className="label">{interest.customerId?.phoneNumber || 'N/A'}</span>
-                    </div>
-                    <div className="info-row">
-                      <span className="icon">✉️</span>
-                      <span className="label">{interest.customerId?.email || 'N/A'}</span>
-                    </div>
-                    <div className="info-row">
-                      <span className="icon">📅</span>
-                      <span className="label">
-                        {new Date(interest.createdAt).toLocaleDateString('en-IN')}
-                      </span>
-                    </div>
-                  </div>
+                <h3 className="ipu-card-title" title={plot.name}>
+                  {plot.name}
+                </h3>
 
-                  {/* Qualification Data - Phase 1 */}
-                  {interest.isQualified && interest.qualificationData && (
-                    <div className="qualification-section">
-                      <div className="qualification-title">Qualification Details</div>
-                      <div className="qualification-grid">
-                        <div className="qualification-item">
-                          <span className="q-label">Budget:</span>
-                          <span className="q-value">
-                            {formatBudget(interest.qualificationData.budget)}
-                          </span>
-                        </div>
-                        <div className="qualification-item">
-                          <span className="q-label">Timeline:</span>
-                          <span className="q-value">
-                            {formatTimeline(interest.qualificationData.buyingTimeline)}
-                          </span>
-                        </div>
-                        <div className="qualification-item">
-                          <span className="q-label">Payment:</span>
-                          <span className="q-value">
-                            {formatPayment(interest.qualificationData.paymentMethod)}
-                          </span>
-                        </div>
-                        <div className="qualification-item">
-                          <span className="q-label">Visit Date:</span>
-                          <span className="q-value">
-                            {interest.qualificationData.preferredVisitDate
-                              ? new Date(
-                                interest.qualificationData.preferredVisitDate
-                              ).toLocaleDateString('en-IN')
-                              : 'N/A'}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
+                <div className="ipu-location">
+                  <MapPin size={15} />
+                  <span>{plot.address || 'Address not available'}</span>
+                </div>
+
+                <div className="ipu-facts">
+                  <div className="ipu-price">{formatPrice(plot.price)}</div>
+                  {plot.size && (
+                    <span className="ipu-size">
+                      <Maximize size={13} /> {plot.size}
+                    </span>
                   )}
                 </div>
 
-                {/* Sorting Status Dropdown - Phase 1 */}
-                <div className="lead-card-footer">
-                  <div className="sorting-dropdown">
-                    <label>Sort as:</label>
-                    <select
-                      value={interest.sortingStatus}
-                      onChange={(e) => handleSortingStatusUpdate(interest._id, e.target.value)}
-                      className="sorting-select"
-                    >
-                      <option value="PENDING">Pending Review</option>
-                      <option value="GENUINE">Genuine</option>
-                      <option value="MAYBE">Maybe</option>
-                      <option value="NOT_INTERESTED">Not Interested</option>
-                    </select>
+                <div className="ipu-breakdown">
+                  <div className="ipu-bar" aria-hidden="true">
+                    {SEGMENTS.map((s) =>
+                      sortingCounts[s.key] > 0 ? (
+                        <span
+                          key={s.key}
+                          className={s.className}
+                          style={{ width: `${(sortingCounts[s.key] / total) * 100}%` }}
+                        />
+                      ) : null
+                    )}
                   </div>
-
-                  <div className="action-buttons">
-                    <button
-                      className="contact-btn"
-                      onClick={async () => {
-                        try {
-                          await adminPlotInterestService.updatePlotInterestStatus(interest._id, {
-                            status: 'CONTACTED'
-                          });
-                          alert('Status updated to CONTACTED');
-                          fetchData();
-                        } catch (error) {
-                          alert('Failed to update status');
-                        }
-                      }}
-                    >
-                      📞 Contact
-                    </button>
+                  <div className="ipu-counts">
+                    {SEGMENTS.map((s) => (
+                      <div key={s.key} className={`ipu-count-item ${s.className}`}>
+                        <span className="ipu-count-value">{sortingCounts[s.key]}</span>
+                        <span className="ipu-count-label">
+                          <i /> {s.label}
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 </div>
-              </div>
-            </div>
-          ))
-        ) : (
-          <div className="no-data">
-            <p>No leads found</p>
-            {searchTerm && (
-              <button className="clear-btn" onClick={() => setSearchTerm('')}>
-                Clear Search
-              </button>
-            )}
-          </div>
-        )}
-      </div>
+
+                <div className="ipu-card-footer">
+                  <span className="ipu-latest" title={group.latestInterestAt}>
+                    <Clock size={13} /> {timeAgo(group.latestInterestAt)}
+                  </span>
+                  <button
+                    className="ipu-btn primary"
+                    onClick={() => navigate(`/admin/leads/interested-plot-users/${group._id}`)}
+                  >
+                    View interested users <ArrowRight size={16} />
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 };

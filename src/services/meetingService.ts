@@ -48,8 +48,10 @@ export const getAllMeetings = async (filters?: {
   startDate?: string;
   endDate?: string;
   assignedTo?: string;
+  limit?: number;
 }) => {
   const params = new URLSearchParams();
+  if (filters?.limit) params.append('limit', String(filters.limit));
   if (filters?.status) params.append('status', filters.status);
   if (filters?.meetingType) params.append('meetingType', filters.meetingType);
   if (filters?.startDate) params.append('startDate', filters.startDate);
@@ -90,15 +92,15 @@ export const updateMeeting = async (meetingId: string, updateData: {
   return response.data;
 };
 
-// Complete meeting
-export const completeMeeting = async (meetingId: string, outcome: string) => {
-  const response = await apiClient.put(`/admin/meetings/${meetingId}/complete`, { outcome });
+// Complete meeting (backend: PATCH /admin/meetings/:id/complete)
+export const completeMeeting = async (meetingId: string, outcome?: string, outcomeRemarks?: string) => {
+  const response = await apiClient.patch(`/admin/meetings/${meetingId}/complete`, { outcome, outcomeRemarks });
   return response.data;
 };
 
-// Cancel meeting
-export const cancelMeeting = async (meetingId: string, reason: string) => {
-  const response = await apiClient.put(`/admin/meetings/${meetingId}/cancel`, { reason });
+// Cancel meeting (backend: DELETE /admin/meetings/:id marks it CANCELLED)
+export const cancelMeeting = async (meetingId: string) => {
+  const response = await apiClient.delete(`/admin/meetings/${meetingId}`);
   return response.data;
 };
 

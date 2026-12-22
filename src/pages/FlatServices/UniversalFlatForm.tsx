@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAutoFillUser, getInitialFormDataWithUser } from '../../hooks/useAutoFillUser';
-import { createNewFlatPurchaseRequest } from '../../services/flatServicesService';
-import { Building2, MapPin, DollarSign, Home, Key, Hammer, TrendingUp, FileText, Handshake } from 'lucide-react';
+import { createNewFlatPurchaseRequest, createFlatSaleRequest } from '../../services/flatServicesService';
+import PhotoUploader from '../../components/PhotoUploader/PhotoUploader';
+import { Building2, MapPin, DollarSign, Home, Key, Hammer, TrendingUp, FileText, Handshake, Camera } from 'lucide-react';
 import './FlatServicesForm.css';
 
 const UniversalFlatForm: React.FC = () => {
@@ -11,6 +12,7 @@ const UniversalFlatForm: React.FC = () => {
     const location = useLocation();
     const { user, token } = useAuth();
     const [loading, setLoading] = useState(false);
+    const [photos, setPhotos] = useState<File[]>([]);
 
     // Extract service type from URL path
     const pathParts = location.pathname.split('/');
@@ -94,7 +96,36 @@ const UniversalFlatForm: React.FC = () => {
         setLoading(true);
 
         try {
-            const response = await createNewFlatPurchaseRequest(formData, token);
+            let response;
+            if (type === 'sale') {
+                // Sell requests go to the flat sale API as multipart, with the flat photos attached
+                const payload = new FormData();
+                const fields: Record<string, string> = {
+                    fullName: formData.fullName,
+                    ownerName: formData.fullName,
+                    phoneNumber: formData.phoneNumber,
+                    contactNumber: formData.phoneNumber,
+                    email: formData.email,
+                    location: formData.preferredLocation,
+                    locality: formData.preferredAreas,
+                    bhkType: formData.bhkType,
+                    carpetArea: formData.carpetArea,
+                    askingPrice: formData.budgetFrom,
+                    floor: formData.preferredFloor,
+                    furnishingStatus: formData.furnishingPreference,
+                    parkingSpaces: formData.parkingRequirement,
+                    propertyDescription: formData.additionalRequirements
+                };
+                Object.entries(fields).forEach(([key, value]) => {
+                    if (value !== undefined && value !== null && String(value).trim() !== '') {
+                        payload.append(key, String(value).trim());
+                    }
+                });
+                photos.forEach((photo) => payload.append('photos', photo));
+                response = await createFlatSaleRequest(payload, token);
+            } else {
+                response = await createNewFlatPurchaseRequest(formData, token);
+            }
 
             if (response.success) {
                 navigate('/flat-services/success', {
@@ -106,7 +137,8 @@ const UniversalFlatForm: React.FC = () => {
             }
         } catch (error: any) {
             console.error('Form submission error:', error);
-            alert(error.response?.data?.error || 'Failed to submit request');
+            const data = error.response?.data;
+            alert(data?.error || data?.errors?.[0]?.message || 'Failed to submit request');
         } finally {
             setLoading(false);
         }
@@ -347,6 +379,17 @@ const UniversalFlatForm: React.FC = () => {
                         </div>
                     </div>
 
+                    {type === 'sale' && (
+                        <div className="form-section">
+                            <h2><Camera size={24} /> Flat Photos</h2>
+                            <p className="photo-section-hint">
+                                Add clear photos of the living room, bedrooms, kitchen, bathrooms, balcony view and building.
+                                The first photo is used as the cover. Optional, but listings with photos get more interest.
+                            </p>
+                            <PhotoUploader photos={photos} onChange={setPhotos} disabled={loading} />
+                        </div>
+                    )}
+
                     <div className="form-actions">
                         <button
                             type="button"
@@ -361,7 +404,9 @@ const UniversalFlatForm: React.FC = () => {
                             className="btn-primary"
                             disabled={loading}
                         >
-                            {loading ? 'Submitting...' : 'Submit Request'}
+                            {loading
+                                ? (photos.length ? `Uploading ${photos.length} photo${photos.length > 1 ? 's' : ''}...` : 'Submitting...')
+                                : 'Submit Request'}
                         </button>
                     </div>
                 </form>
