@@ -1,10 +1,18 @@
 const API_URL = 'http://localhost:5000/api';
 
+export interface CategoryStats {
+    total: number;
+    pending: number;
+    approved: number;
+    publicListings: number;
+}
+
 export interface DashboardStats {
     pending: number;
     approved: number;
     rejected: number;
     publicListings: number;
+    byCategory?: { PLOT: CategoryStats; FLAT: CategoryStats };
 }
 
 export interface PlotRequest {
@@ -45,7 +53,7 @@ export interface ApiResponse<T> {
 
 export const adminService = {
     // Get dashboard statistics
-    async getDashboardStats(token: string): Promise<ApiResponse<{ pending: number; approved: number; rejected: number; publicListings: number }>> {
+    async getDashboardStats(token: string): Promise<ApiResponse<DashboardStats>> {
         const response = await fetch(`${API_URL}/admin/dashboard/stats`, {
             method: 'GET',
             headers: {
@@ -65,12 +73,14 @@ export const adminService = {
 
     // Get all plots with filters
     async getAllPlots(token: string, filters?: {
+        service?: string;
         status?: string;
         approvalStatus?: string;
         page?: number;
         limit?: number;
     }): Promise<ApiResponse<{ cases: PlotRequest[]; total: number; page: number; pages: number }>> {
         const queryParams = new URLSearchParams();
+        if (filters?.service) queryParams.append('service', filters.service);
         if (filters?.status) queryParams.append('status', filters.status);
         if (filters?.approvalStatus) queryParams.append('approvalStatus', filters.approvalStatus);
         if (filters?.page) queryParams.append('page', filters.page.toString());

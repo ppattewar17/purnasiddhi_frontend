@@ -9,6 +9,7 @@ import {
   Mail,
   X,
   CalendarDays,
+  MessageSquarePlus,
   User as UserIcon
 } from 'lucide-react';
 import { meetingService } from '../../../services/meetingService';
@@ -28,7 +29,14 @@ interface Meeting {
   status: string;
   conflictWarning?: boolean;
   customerId?: { _id: string; fullName: string; email?: string; phoneNumber?: string } | null;
-  plotId?: { _id: string; caseId: string; publicArea?: string; publicCity?: string } | null;
+  plotId?: {
+    _id: string;
+    caseId: string;
+    service?: string;
+    subService?: string;
+    publicArea?: string;
+    publicCity?: string;
+  } | null;
   assignedTo?: { fullName: string } | null;
   leadId?: { _id: string; leadId: string; status: string } | null;
 }
@@ -42,6 +50,19 @@ const TYPE_META: { [key: string]: { label: string; icon: string; color: string }
   PAYMENT_DISCUSSION: { label: 'Payment Discussion', icon: '💰', color: '#84cc16' },
   FOLLOW_UP_MEETING: { label: 'Follow-up Meeting', icon: '🔄', color: '#ec4899' }
 };
+type PropertyFilter = 'ALL' | 'PLOT' | 'FLAT';
+
+// Which kind of property a meeting is about (from the linked listing)
+const meetingKind = (m: Meeting): 'PLOT' | 'FLAT' | null =>
+  m.plotId ? (m.plotId.service === 'FLAT_SERVICES' ? 'FLAT' : 'PLOT') : null;
+
+const KindTag: React.FC<{ meeting: Meeting; long?: boolean }> = ({ meeting, long }) => {
+  const kind = meetingKind(meeting);
+  if (!kind) return null;
+  const label = kind === 'FLAT' ? 'Flat' : 'Plot';
+  return <em className={`cal-kind ${kind.toLowerCase()}`}>{long ? `${label} meeting` : label}</em>;
+};
+
 const typeMeta = (type: string) => TYPE_META[type] || { label: type.replace(/_/g, ' '), icon: '📅', color: '#6b7280' };
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -115,6 +136,7 @@ const AdminCalendar: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showCancelled, setShowCancelled] = useState(false);
+  const [propertyFilter, setPropertyFilter] = useState<PropertyFilter>('ALL');
   const [activeMeeting, setActiveMeeting] = useState<Meeting | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [now, setNow] = useState(new Date());
@@ -152,9 +174,15 @@ const AdminCalendar: React.FC = () => {
     return () => clearInterval(timer);
   }, []);
 
+  // Plot / Flat filter applies to the grid, the timetable and the stats
+  const kindMeetings = useMemo(
+    () => (propertyFilter === 'ALL' ? meetings : meetings.filter((m) => meetingKind(m) === propertyFilter)),
+    [meetings, propertyFilter]
+  );
+
   const visibleMeetings = useMemo(
-    () => meetings.filter((m) => showCancelled || m.status !== 'CANCELLED'),
-    [meetings, showCancelled]
+    () => kindMeetings.filter((m) => showCancelled || m.status !== 'CANCELLED'),
+    [kindMeetings, showCancelled]
   );
 
   const meetingsByDay = useMemo(() => {
@@ -181,7 +209,7 @@ const AdminCalendar: React.FC = () => {
   }, [selectedMeetings]);
 
   const stats = useMemo(() => {
-    const scheduled = meetings.filter((m) => m.status === 'SCHEDULED');
+    const scheduled = kindMeetings.filter((m) => m.status === 'SCHEDULED');
     const todayKey = dayKey(today);
     const weekEnd = new Date(today);
     weekEnd.setDate(today.getDate() + 7);
@@ -191,15 +219,15 @@ const AdminCalendar: React.FC = () => {
         const d = new Date(m.date);
         return d >= new Date(today.getFullYear(), today.getMonth(), today.getDate()) && d < weekEnd;
       }).length,
-      month: meetings.filter(
+      month: kindMeetings.filter(
         (m) => new Date(m.date).getMonth() === currentMonth.getMonth() && m.status !== 'CANCELLED'
       ).length,
-      completed: meetings.filter(
+      completed: kindMeetings.filter(
         (m) => m.status === 'COMPLETED' && new Date(m.date).getMonth() === currentMonth.getMonth()
       ).length
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [meetings, currentMonth]);
+  }, [kindMeetings, currentMonth]);
 
   const goToMonth = (delta: number) =>
     setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + delta, 1));
@@ -268,10 +296,20 @@ const AdminCalendar: React.FC = () => {
           <h1>Meeting Calendar</h1>
           <p className="cal-subtitle">Your schedule of customer meetings and site visits</p>
         </div>
-        <label className="cal-toggle">
-          <input type="checkbox" checked={showCancelled} onChange={(e) => setShowCancelled(e.target.checked)} />
-          <span>Show cancelled</span>
-        </label>
+        <div className="cal-header-controls">
+          <label className="cal-filter">
+            <span>Property</span>
+            <select value={propertyFilter} onChange={(e) => setPropertyFilter(e.target.value as PropertyFilter)}>
+              <option value="ALL">All meetings</option>
+              <option value="PLOT">Plot meetings</option>
+              <option value="FLAT">Flat meetings</option>
+            </select>
+          </label>
+          <label className="cal-toggle">
+            <input type="checkbox" checked={showCancelled} onChange={(e) => setShowCancelled(e.target.checked)} />
+            <span>Show cancelled</span>
+          </label>
+        </div>
       </div>
 
       {/* Stats */}
@@ -354,7 +392,7 @@ const AdminCalendar: React.FC = () => {
                         className={`cal-chip ${m.status !== 'SCHEDULED' ? 'muted' : ''}`}
                         style={{ borderLeftColor: typeMeta(m.meetingType).color }}
                       >
-                        <b>{m.startTime}</b> {m.customerId?.fullName?.split(' ')[0] || ''}
+                        <b>{m.startTime}</b> <KindTag meeting={m} /> {m.customerId?.fullName?.split(' ')[0] || ''}
                       </span>
                     ))}
                     {dayMeetings.length > 2 && <span className="cal-more">+{dayMeetings.length - 2} more</span>}
@@ -444,7 +482,7 @@ const AdminCalendar: React.FC = () => {
                         {formatTime12(m.startTime)} – {formatTime12(m.endTime || `${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`)}
                       </span>
                       <span className="cal-event-title">
-                        {meta.icon} {m.customerId?.fullName || m.title}
+                        {meta.icon} {m.customerId?.fullName || m.title} <KindTag meeting={m} />
                       </span>
                       {height > 50 && (
                         <span className="cal-event-sub">
@@ -471,8 +509,11 @@ const AdminCalendar: React.FC = () => {
                   {typeMeta(activeMeeting.meetingType).icon} {typeMeta(activeMeeting.meetingType).label}
                 </span>
                 <h3>{activeMeeting.customerId?.fullName || activeMeeting.title}</h3>
-                <span className={`cal-status status-${activeMeeting.status.toLowerCase()}`}>
-                  {activeMeeting.status.replace(/_/g, ' ')}
+                <span className="cal-modal-tags">
+                  <span className={`cal-status status-${activeMeeting.status.toLowerCase()}`}>
+                    {activeMeeting.status.replace(/_/g, ' ')}
+                  </span>
+                  <KindTag meeting={activeMeeting} long />
                 </span>
               </div>
               <button className="cal-icon-btn" onClick={() => setActiveMeeting(null)} aria-label="Close">
@@ -513,7 +554,7 @@ const AdminCalendar: React.FC = () => {
                 <div className="cal-detail">
                   <MapPin size={16} />
                   <span>
-                    Plot {activeMeeting.plotId.caseId}
+                    {meetingKind(activeMeeting) === 'FLAT' ? 'Flat' : 'Plot'} {activeMeeting.plotId.caseId}
                     {activeMeeting.plotId.publicArea ? ` · ${activeMeeting.plotId.publicArea}` : ''}
                     {activeMeeting.plotId.publicCity ? `, ${activeMeeting.plotId.publicCity}` : ''}
                   </span>
@@ -548,7 +589,20 @@ const AdminCalendar: React.FC = () => {
                   className="cal-btn ghost"
                   onClick={() => navigate(`/admin/leads/interested-plot-users/${activeMeeting.plotId!._id}`)}
                 >
-                  Open plot enquiries
+                  Open {meetingKind(activeMeeting) === 'FLAT' ? 'flat' : 'plot'} enquiries
+                </button>
+              )}
+              {activeMeeting.plotId?._id && activeMeeting.leadId?._id && (
+                <button
+                  className="cal-btn primary"
+                  onClick={() =>
+                    navigate(
+                      `/admin/leads/interested-plot-users/${activeMeeting.plotId!._id}?lead=${activeMeeting.leadId!._id}&tab=followup`
+                    )
+                  }
+                >
+                  <MessageSquarePlus size={15} />
+                  Add Follow-up
                 </button>
               )}
               {activeMeeting.status === 'SCHEDULED' && (

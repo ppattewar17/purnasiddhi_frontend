@@ -9,11 +9,9 @@ import {
     Menu,
     X,
     Briefcase,
-    Scale,
     Users,
     TrendingUp,
-    Calendar,
-    ClipboardList
+    Calendar
 } from 'lucide-react';
 import './AdminLayout.css';
 
@@ -65,7 +63,7 @@ const AdminLayout: React.FC = () => {
                         onClick={() => navigate('/admin/leads/interested-plot-users')}
                     >
                         <Users size={20} />
-                        {sidebarOpen && <span>Interested Plot Users</span>}
+                        {sidebarOpen && <span>Interested Users</span>}
                     </button>
 
                     <button
@@ -74,14 +72,6 @@ const AdminLayout: React.FC = () => {
                     >
                         <Calendar size={20} />
                         {sidebarOpen && <span>Calendar & Meetings</span>}
-                    </button>
-
-                    <button
-                        className={`nav-item ${isActive('/admin/followups') ? 'active' : ''}`}
-                        onClick={() => navigate('/admin/followups')}
-                    >
-                        <ClipboardList size={20} />
-                        {sidebarOpen && <span>Follow-up Tickets</span>}
                     </button>
 
                     {/* Other Sections */}
@@ -100,13 +90,6 @@ const AdminLayout: React.FC = () => {
                     >
                         <Briefcase size={20} />
                         {sidebarOpen && <span>Comprehensive Services</span>}
-                    </button>
-                    <button
-                        className={`nav-item ${isActive('/admin/legal-assistance') ? 'active' : ''}`}
-                        onClick={() => navigate('/admin/legal-assistance')}
-                    >
-                        <Scale size={20} />
-                        {sidebarOpen && <span>Legal & Documents</span>}
                     </button>
                 </nav>
 

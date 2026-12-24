@@ -1,12 +1,32 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Shield, Mail, Lock, Eye, EyeOff, CheckCircle, Loader2, Key, Settings, BarChart3, UserCircle2 } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import {
+    AlertCircle,
+    ArrowRight,
+    BarChart3,
+    BellRing,
+    CalendarClock,
+    ClipboardCheck,
+    Eye,
+    EyeOff,
+    KeyRound,
+    LayoutDashboard,
+    Loader2,
+    Lock,
+    Mail,
+    ShieldCheck,
+    UserCircle2
+} from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { authService } from '../../services/authService';
+import AuthLayout from '../../components/AuthLayout/AuthLayout';
+// Older shared styles: other pages still use some of these class names
 import '../Auth/Auth.css';
 
 const AdminLogin: React.FC = () => {
     const navigate = useNavigate();
+    const { t } = useTranslation();
     const { login, isAuthenticated, user } = useAuth();
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
@@ -48,7 +68,7 @@ const AdminLogin: React.FC = () => {
                 const { user: userData, token } = response.data;
 
                 if (userData.role !== 'ADMIN') {
-                    setError('Access denied. Admin credentials required.');
+                    setError(t('auth_page.admin_denied', 'Access denied. This login is for administrators only.'));
                     setLoading(false);
                     return;
                 }
@@ -58,203 +78,112 @@ const AdminLogin: React.FC = () => {
             }
         } catch (err: any) {
             console.error('Admin login error:', err);
-            setError(err.error || 'Invalid credentials. Please try again.');
+            setError(err.error || t('auth_page.admin_invalid', 'Invalid email or password. Please try again.'));
         } finally {
             setLoading(false);
         }
     };
 
     return (
-        <div className="auth-page">
-            <div className="auth-container">
-                {/* Left Side - Admin Branding */}
-                <div className="auth-left">
-                    <div className="auth-illustration">
-                        <div className="auth-illustration-circle">
-                            <div className="auth-illustration-icon">
-                                <Shield size={120} style={{ color: '#764ba2' }} />
-                            </div>
-                        </div>
-                    </div>
-                    <div className="auth-brand-text">
-                        <h1>Admin Portal</h1>
-                        <p>Manage Everything from One Place</p>
-                    </div>
-                    <div className="auth-features">
-                        <div className="auth-feature-item">
-                            <div className="auth-feature-icon">
-                                <Settings size={28} />
-                            </div>
-                            <div className="auth-feature-text">Complete Platform Control</div>
-                        </div>
-                        <div className="auth-feature-item">
-                            <div className="auth-feature-icon">
-                                <BarChart3 size={28} />
-                            </div>
-                            <div className="auth-feature-text">Real-time Analytics & Reports</div>
-                        </div>
-                        <div className="auth-feature-item">
-                            <div className="auth-feature-icon">
-                                <Key size={28} />
-                            </div>
-                            <div className="auth-feature-text">Secure Access Management</div>
-                        </div>
+        <AuthLayout
+            variant="admin"
+            headline={t('auth_page.admin_headline', 'Admin portal')}
+            sub={t('auth_page.admin_sub', 'Manage requests, listings, follow-ups and your team from one place.')}
+            features={[
+                { icon: LayoutDashboard, title: t('auth_page.af_requests', 'All requests together'), text: t('auth_page.af_requests_text', 'Every service request, approval and edit in one panel.') },
+                { icon: CalendarClock, title: t('auth_page.af_followups', 'Follow-ups and calendar'), text: t('auth_page.af_followups_text', 'Never miss a call back or a site visit.') },
+                { icon: BarChart3, title: t('auth_page.af_reports', 'Leads and reports'), text: t('auth_page.af_reports_text', 'See interested buyers and how each listing is doing.') }
+            ]}
+            chips={[
+                { icon: BellRing, label: t('auth_page.chip_new', 'New request received') },
+                { icon: ClipboardCheck, label: t('auth_page.chip_approved', 'Listing approved') },
+                { icon: CalendarClock, label: t('auth_page.chip_followup', 'Follow-up scheduled') }
+            ]}
+        >
+            <div className="au-head">
+                <span className="au-badge"><ShieldCheck size={14} /> {t('auth_page.admin_badge', 'Admin access')}</span>
+                <h2>{t('auth_page.admin_title', 'Admin login')}</h2>
+                <p>{t('auth_page.admin_text', 'Enter your admin email and password to open the dashboard.')}</p>
+            </div>
+
+            {error && (
+                <div className="au-alert" role="alert">
+                    <AlertCircle size={18} />
+                    <span>{error}</span>
+                </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="au-form">
+                <div className="au-field">
+                    <label htmlFor="email">{t('auth_page.admin_email', 'Admin email')}</label>
+                    <div className="au-input">
+                        <Mail size={18} />
+                        <input
+                            type="email"
+                            id="email"
+                            name="email"
+                            autoComplete="username"
+                            value={formData.email}
+                            onChange={handleChange}
+                            placeholder={t('auth_page.admin_email_ph', 'admin@example.com')}
+                            required
+                            disabled={loading}
+                        />
                     </div>
                 </div>
 
-                {/* Right Side - Admin Login Form */}
-                <div className="auth-card admin-auth-card">
-                    <div className="auth-header">
-                        <div className="admin-badge">
-                            <Shield size={16} />
-                            ADMIN ACCESS
-                        </div>
-                        <h2>Admin Login 🔐</h2>
-                        <p className="auth-subtitle">Enter your credentials to access the admin panel</p>
-                    </div>
-
-                    {error && (
-                        <div className="alert alert-error">
-                            ⚠️ {error}
-                        </div>
-                    )}
-
-                    <form onSubmit={handleSubmit} className="auth-form">
-                        <div className="form-group">
-                            <label htmlFor="email">
-                                <Mail size={18} />
-                                Admin Email *
-                            </label>
-                            <input
-                                type="email"
-                                id="email"
-                                name="email"
-                                value={formData.email}
-                                onChange={handleChange}
-                                placeholder="Enter admin email"
-                                required
-                                disabled={loading}
-                            />
-                        </div>
-
-                        <div className="form-group">
-                            <label htmlFor="password">
-                                <Lock size={18} />
-                                Password *
-                            </label>
-                            <div className="password-input">
-                                <input
-                                    type={showPassword ? 'text' : 'password'}
-                                    id="password"
-                                    name="password"
-                                    value={formData.password}
-                                    onChange={handleChange}
-                                    placeholder="Enter admin password"
-                                    required
-                                    disabled={loading}
-                                />
-                                <button
-                                    type="button"
-                                    className="password-toggle"
-                                    onClick={() => setShowPassword(!showPassword)}
-                                    disabled={loading}
-                                    tabIndex={-1}
-                                >
-                                    {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-                                </button>
-                            </div>
-                        </div>
-
-                        <button
-                            type="submit"
-                            className="btn btn-primary btn-block"
+                <div className="au-field">
+                    <label htmlFor="password">{t('auth.password')}</label>
+                    <div className="au-input">
+                        <Lock size={18} />
+                        <input
+                            type={showPassword ? 'text' : 'password'}
+                            id="password"
+                            name="password"
+                            autoComplete="current-password"
+                            value={formData.password}
+                            onChange={handleChange}
+                            placeholder={t('auth_page.admin_password_ph', 'Enter admin password')}
+                            required
                             disabled={loading}
-                        >
-                            {loading ? (
-                                <>
-                                    <Loader2 size={20} className="spinner" />
-                                    Authenticating...
-                                </>
-                            ) : (
-                                <>
-                                    <CheckCircle size={20} />
-                                    Access Admin Panel
-                                </>
-                            )}
-                        </button>
-                    </form>
-
-                    <div className="auth-footer">
-                        <div style={{
-                            background: 'linear-gradient(135deg, rgba(118, 75, 162, 0.1), rgba(102, 126, 234, 0.1))',
-                            padding: '16px',
-                            borderRadius: '12px',
-                            border: '2px solid rgba(118, 75, 162, 0.2)',
-                            marginBottom: '16px'
-                        }}>
-                            <p style={{
-                                fontSize: '13px',
-                                fontWeight: '600',
-                                color: '#764ba2',
-                                marginBottom: '8px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '6px'
-                            }}>
-                                <Key size={16} />
-                                Default Admin Credentials
-                            </p>
-                            <p style={{
-                                fontSize: '13px',
-                                color: '#64748b',
-                                lineHeight: '1.6'
-                            }}>
-                                <strong>Email:</strong> admin@purnasiddhi.com<br />
-                                <strong>Password:</strong> admin123
-                            </p>
-                        </div>
-                        <p style={{ fontSize: '13px', color: '#64748b', textAlign: 'center', marginBottom: '16px' }}>
-                            ⚠️ This portal is restricted to authorized administrators only
-                        </p>
-
-                        {/* User Portal Button */}
+                        />
                         <button
                             type="button"
-                            onClick={() => navigate('/signin')}
-                            className="user-portal-btn"
-                            style={{
-                                width: '100%',
-                                padding: '12px 20px',
-                                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                                color: 'white',
-                                border: 'none',
-                                borderRadius: '8px',
-                                fontSize: '14px',
-                                fontWeight: '600',
-                                cursor: 'pointer',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                gap: '8px',
-                                transition: 'all 0.3s ease',
-                                boxShadow: '0 4px 15px rgba(118, 75, 162, 0.3)'
-                            }}
-                            onMouseEnter={(e) => {
-                                e.currentTarget.style.transform = 'translateY(-2px)';
-                                e.currentTarget.style.boxShadow = '0 6px 20px rgba(118, 75, 162, 0.4)';
-                            }}
-                            onMouseLeave={(e) => {
-                                e.currentTarget.style.transform = 'translateY(0)';
-                                e.currentTarget.style.boxShadow = '0 4px 15px rgba(118, 75, 162, 0.3)';
-                            }}
+                            className="au-eye"
+                            onClick={() => setShowPassword(!showPassword)}
+                            disabled={loading}
+                            aria-label={showPassword ? t('auth_page.hide_password', 'Hide password') : t('auth_page.show_password', 'Show password')}
                         >
-                            <UserCircle2 size={20} />
-                            User Portal
+                            {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                         </button>
                     </div>
                 </div>
-            </div>
-        </div>
+
+                <button type="submit" className="au-submit" disabled={loading}>
+                    {loading ? (
+                        <>
+                            <Loader2 size={20} className="au-spin" />
+                            {t('auth_page.checking', 'Checking...')}
+                        </>
+                    ) : (
+                        <>
+                            {t('auth_page.admin_submit', 'Open admin panel')}
+                            <ArrowRight size={19} className="au-arrow" />
+                        </>
+                    )}
+                </button>
+            </form>
+
+            <p className="au-note">
+                <KeyRound size={14} />
+                {t('auth_page.admin_note', 'Only authorised administrators can sign in here.')}
+            </p>
+
+            <Link to="/signin" className="au-alt">
+                <UserCircle2 size={17} />
+                {t('auth_page.user_login', 'Not an admin? Go to customer sign in')}
+            </Link>
+        </AuthLayout>
     );
 };
 

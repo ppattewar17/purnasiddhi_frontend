@@ -12,7 +12,19 @@ export interface PlotSummary {
   city?: string | null;
   size?: string | null;
   price?: string | number | null;
+  category?: 'PLOT' | 'FLAT';
+  listingType?: 'SALE' | 'RENT' | null;
+  bhkType?: string | null;
+  furnishingStatus?: string | null;
+  floor?: string | number | null;
+  photoCount?: number;
 }
+
+// "Plot", "Flat · For Sale" or "Flat · For Rent"
+export const propertyKindLabel = (plot?: Pick<PlotSummary, 'category' | 'listingType'> | null) => {
+  if (plot?.category !== 'FLAT') return 'Plot';
+  return plot.listingType === 'RENT' ? 'Flat · For Rent' : 'Flat · For Sale';
+};
 
 export interface SortingCounts {
   genuine: number;

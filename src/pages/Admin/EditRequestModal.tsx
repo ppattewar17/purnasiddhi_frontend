@@ -174,7 +174,7 @@ const EditRequestModal: React.FC<EditRequestModalProps> = ({ request, token, onC
               <Eye size={16} /> Visibility
             </h3>
             <p className="erm-hint">
-              Controls how much of this listing customers see on Available Plots.
+              Controls how much of this listing customers see on Available Properties.
               {request.approvalStatus !== 'APPROVED' && ' It takes effect once the request is approved.'}
             </p>
             <div className="erm-visibility">

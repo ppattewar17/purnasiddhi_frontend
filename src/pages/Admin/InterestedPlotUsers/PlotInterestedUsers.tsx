@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Search, MapPin } from 'lucide-react';
 import { adminPlotInterestService } from '../../../services/adminPlotInterestService';
 import LeadScoreBadge from '../../../components/LeadScoreBadge/LeadScoreBadge';
@@ -11,7 +11,8 @@ import {
   getSortingStatusBadge,
   formatBudget,
   formatDateTime,
-  getApiErrorMessage
+  getApiErrorMessage,
+  propertyKindLabel
 } from './plotInterestUtils';
 import './InterestedPlotUsers.css';
 
@@ -37,6 +38,7 @@ const EMPTY_COUNTS: PlotCounts = { total: 0, genuine: 0, pending: 0, maybe: 0, n
 const PlotInterestedUsers: React.FC = () => {
   const { plotId } = useParams<{ plotId: string }>();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [plot, setPlot] = useState<PlotSummary | null>(null);
   const [counts, setCounts] = useState<PlotCounts>(EMPTY_COUNTS);
@@ -60,6 +62,29 @@ const PlotInterestedUsers: React.FC = () => {
   const [bulkActionLoading, setBulkActionLoading] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [detailsId, setDetailsId] = useState<string | null>(null);
+  const [detailsTab, setDetailsTab] = useState<'details' | 'followup'>('details');
+
+  // Opened from elsewhere (e.g. the calendar's "Add Follow-up") with
+  // ?lead=<id>&tab=followup: open that lead's modal on the requested tab.
+  useEffect(() => {
+    const leadParam = searchParams.get('lead');
+    if (!leadParam) return;
+    setDetailsTab(searchParams.get('tab') === 'followup' ? 'followup' : 'details');
+    setDetailsId(leadParam);
+  }, [searchParams]);
+
+  const openDetails = (id: string) => {
+    setDetailsTab('details');
+    setDetailsId(id);
+  };
+
+  const closeDetails = () => {
+    setDetailsId(null);
+    // Drop the deep-link params so a refresh doesn't reopen the modal.
+    if (searchParams.has('lead') || searchParams.has('tab')) {
+      setSearchParams({}, { replace: true });
+    }
+  };
 
   const requestSeq = useRef(0);
 
@@ -186,7 +211,8 @@ const PlotInterestedUsers: React.FC = () => {
         <div>
           <h1>{plot?.name || 'Interested Users'}</h1>
           <p className="page-subtitle plot-header-meta">
-            <span className="lead-id">Plot ID: {plot?.caseId || 'N/A'}</span>
+            <span className={`ipu-kind ${plot?.category === 'FLAT' ? 'flat' : 'plot'}`}>{propertyKindLabel(plot)}</span>
+            <span className="lead-id">{plot?.category === 'FLAT' ? 'Flat' : 'Plot'} ID: {plot?.caseId || 'N/A'}</span>
             {plot?.address && (
               <span className="plot-header-address">
                 <MapPin size={14} /> {plot.address}
@@ -195,8 +221,13 @@ const PlotInterestedUsers: React.FC = () => {
             <span className="plot-header-total">{counts.total} interested users</span>
           </p>
         </div>
-        <button className="back-btn" onClick={() => navigate('/admin/leads/interested-plot-users')}>
-          ← Back to Plots
+        <button
+          className="back-btn"
+          onClick={() =>
+            navigate(`/admin/leads/interested-plot-users?type=${plot?.category === 'FLAT' ? 'flat' : 'plot'}`)
+          }
+        >
+          ← Back to {plot?.category === 'FLAT' ? 'Flats' : 'Plots'}
         </button>
       </div>
 
@@ -275,7 +306,7 @@ const PlotInterestedUsers: React.FC = () => {
         <div className="loading-state">Loading interested users...</div>
       ) : leads.length === 0 ? (
         <div className="no-data">
-          <p>{search || selectedTab !== 'ALL' ? 'No users match these filters' : 'No interested users for this plot'}</p>
+          <p>{search || selectedTab !== 'ALL' ? 'No users match these filters' : `No interested users for this ${plot?.category === 'FLAT' ? 'flat' : 'plot'}`}</p>
           {(search || selectedTab !== 'ALL') && (
             <button
               className="clear-btn"
@@ -360,7 +391,7 @@ const PlotInterestedUsers: React.FC = () => {
                       </div>
                     </td>
                     <td className="col-actions">
-                      <button className="view-details-btn" onClick={() => setDetailsId(lead._id)}>
+                      <button className="view-details-btn" onClick={() => openDetails(lead._id)}>
                         View Details
                       </button>
                     </td>
@@ -402,7 +433,8 @@ const PlotInterestedUsers: React.FC = () => {
 
       <InterestDetailsModal
         interestId={detailsId}
-        onClose={() => setDetailsId(null)}
+        initialTab={detailsTab}
+        onClose={closeDetails}
         onUpdated={fetchLeads}
       />
     </div>

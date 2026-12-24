@@ -6,6 +6,8 @@ import './ServiceForm.css';
 
 const SiteVisitFormWorking: React.FC = () => {
     const navigate = useNavigate();
+    // Earliest selectable visit date (today, local time)
+    const todayIso = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     const { user, token } = useAuth();
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
@@ -288,11 +290,11 @@ const SiteVisitFormWorking: React.FC = () => {
                         <div className="form-grid">
                             <div className="form-field">
                                 <label>Preferred Date *</label>
-                                <input type="date" name="preferredDate" value={formData.preferredDate} onChange={handleChange} required />
+                                <input type="date" name="preferredDate" value={formData.preferredDate} onChange={handleChange} min={todayIso} required />
                             </div>
                             <div className="form-field">
                                 <label>Alternate Date</label>
-                                <input type="date" name="alternateDate" value={formData.alternateDate} onChange={handleChange} />
+                                <input type="date" name="alternateDate" value={formData.alternateDate} onChange={handleChange} min={formData.preferredDate || todayIso} />
                             </div>
                             <div className="form-field">
                                 <label>Preferred Time</label>

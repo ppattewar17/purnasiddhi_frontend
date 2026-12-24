@@ -86,10 +86,6 @@
   border-left: 4px solid #f59e0b;
 }
 
-.stat-followups {
-  border-left: 4px solid #ec4899;
-}
-
 /* Breakdown Section */
 .breakdown-section {
   display: grid;

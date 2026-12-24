@@ -14,6 +14,7 @@ interface VerificationCase {
     searchPeriod: string;
     pricing: any;
     createdAt: string;
+    rejectionReason?: string;
 }
 
 const VerificationCases: React.FC = () => {
@@ -97,11 +98,7 @@ const VerificationCases: React.FC = () => {
                 ) : cases.length > 0 ? (
                     <div className="cases-grid">
                         {cases.map((caseItem) => (
-                            <div
-                                key={caseItem._id}
-                                className="case-card"
-                                onClick={() => navigate(`/verification/cases/${caseItem._id}`)}
-                            >
+                            <div key={caseItem._id} className="case-card">
                                 <div className="case-card-header">
                                     <div className="case-id">{caseItem.caseId}</div>
                                     <div className="case-status">
@@ -121,6 +118,9 @@ const VerificationCases: React.FC = () => {
                                     <p className="search-period">
                                         🔍 {formatStatus(caseItem.searchPeriod)} search period
                                     </p>
+                                    {caseItem.caseStatus === 'REJECTED' && caseItem.rejectionReason && (
+                                        <p className="rejection-reason">Reason: {caseItem.rejectionReason}</p>
+                                    )}
                                 </div>
 
                                 <div className="case-card-footer">

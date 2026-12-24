@@ -1,0 +1,197 @@
+.ab-vm {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.ab-vm-card {
+    padding: 28px;
+}
+
+.ab-vm-card .site-icon {
+    margin-bottom: 16px;
+}
+
+/* Who we are + numbers */
+.ab-who {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 48px;
+    align-items: center;
+}
+
+.ab-who-text h2 {
+    font-size: clamp(26px, 3vw, 34px);
+    font-weight: 800;
+    margin: 0 0 16px;
+    color: var(--site-ink);
+}
+
+.ab-who-text p {
+    font-size: 16px;
+    line-height: 1.7;
+    color: #475569;
+    margin: 0 0 14px;
+}
+
+.ab-who-text strong {
+    color: var(--site-ink);
+}
+
+.ab-who-text .site-btn {
+    margin-top: 10px;
+}
+
+.ab-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.ab-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 22px;
+    border-radius: 16px;
+    background: #fff;
+    border: 1px solid var(--site-line);
+}
+
+.ab-stat-value {
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.ab-stat-label {
+    font-size: 14px;
+    color: var(--site-muted);
+    font-weight: 500;
+}
+
+/* Differentiators */
+.ab-diff {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.ab-diff-card {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+}
+
+.ab-diff-card h3 {
+    font-size: 17px;
+}
+
+/* Everything we do */
+.ab-eco {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.ab-eco-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.ab-eco-head .site-icon {
+    width: 40px;
+    height: 40px;
+}
+
+.ab-eco-head h3 {
+    margin: 0;
+    font-size: 17px;
+}
+
+.ab-eco-card ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.ab-eco-card li {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    font-size: 14.5px;
+    line-height: 1.45;
+    color: #475569;
+}
+
+.ab-eco-card li svg {
+    color: var(--tone);
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+/* Promise */
+.ab-benefits {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 18px;
+}
+
+.ab-benefit {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+}
+
+.ab-benefit > svg {
+    color: #059669;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.ab-benefit h4 {
+    font-size: 16px;
+    font-weight: 700;
+    margin: 0 0 4px;
+    color: var(--site-ink);
+}
+
+.ab-benefit p {
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: var(--site-muted);
+    margin: 0;
+}
+
+@media (max-width: 1024px) {
+    .ab-diff,
+    .ab-eco {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .ab-who {
+        grid-template-columns: 1fr;
+        gap: 32px;
+    }
+}
+
+@media (max-width: 640px) {
+    .ab-vm,
+    .ab-diff,
+    .ab-eco {
+        grid-template-columns: 1fr;
+    }
+
+    .ab-stat-value {
+        font-size: 26px;
+    }
+}

@@ -1,258 +1,204 @@
 import React from 'react';
-import { Building2, Users, Award, Target, TrendingUp, Shield, Heart, Zap } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import {
+    ArrowRight,
+    BadgeCheck,
+    Building2,
+    CheckCircle2,
+    ClipboardList,
+    Compass,
+    Hammer,
+    Handshake,
+    Heart,
+    Home as HomeIcon,
+    Plane,
+    PhoneCall,
+    Shield,
+    Target,
+    TrendingUp,
+    Users,
+    Zap
+} from 'lucide-react';
+import '../../styles/site.css';
+// Older shared styles: other pages still use some of these class names
 import './AboutPage.css';
+import './AboutView.css';
+
+// Headline numbers. Please confirm these before going live.
+const STATS = [
+    { value: '10,000+', key: 'stat_customers', label: 'Happy customers' },
+    { value: '2,500+', key: 'stat_listed', label: 'Properties listed' },
+    { value: '1,000+', key: 'stat_deals', label: 'Successful transactions' },
+    { value: '50+', key: 'stat_agents', label: 'Partner agents' }
+];
 
 const AboutPage: React.FC = () => {
+    const { t } = useTranslation();
+
+    const differentiators = [
+        { icon: Shield, title: t('about.diff1', 'Complete transparency'), text: t('about.diff1_text', 'Every property detail, document and transaction is clear and checked. No hidden surprises.') },
+        { icon: Zap, title: t('about.diff2', 'One-stop solution'), text: t('about.diff2_text', 'From property search to final registration, everything you need under one roof.') },
+        { icon: Users, title: t('about.diff3', 'Expert team'), text: t('about.diff3_text', 'Experienced people in real estate, legal, finance and construction.') },
+        { icon: TrendingUp, title: t('about.diff4', 'Growth focused'), text: t('about.diff4_text', 'We help you build wealth through smart property decisions, not just close deals.') },
+        { icon: Heart, title: t('about.diff5', 'Customer first'), text: t('about.diff5_text', 'Your success is our success. Service shaped around your needs.') },
+        { icon: Building2, title: t('about.diff6', 'Verified network'), text: t('about.diff6_text', 'A strong network of checked properties, developers and service providers.') }
+    ];
+
+    const ecosystem = [
+        { icon: HomeIcon, color: '#5a4fb0', title: t('about.eco1', 'Property transactions'), items: [t('about.eco1_a', 'Plot services: buy, sell, rent, sole selling'), t('about.eco1_b', 'Flat services: new, resale, under construction'), t('about.eco1_c', 'Commercial properties'), t('about.eco1_d', 'Farmhouse and agricultural land')] },
+        { icon: ClipboardList, color: '#5a4fb0', title: t('about.eco2', 'Documents & verification'), items: [t('about.eco2_a', '7/12 extract and 8A verification'), t('about.eco2_b', 'Property search reports'), t('about.eco2_c', 'Zone certificates and village maps'), t('about.eco2_d', 'Legal verification and title check'), t('about.eco2_e', 'Government measurement coordination')] },
+        { icon: Handshake, color: '#5a4fb0', title: t('about.eco3', 'Investment & partnerships'), items: [t('about.eco3_a', 'Land owner partnerships'), t('about.eco3_b', 'Joint ventures (JV)'), t('about.eco3_c', 'Investment in development projects'), t('about.eco3_d', 'Company partnerships'), t('about.eco3_e', 'Sole selling agreements')] },
+        { icon: Hammer, color: '#5a4fb0', title: t('about.eco4', 'Development services'), items: [t('about.eco4_a', 'Farmhouse construction'), t('about.eco4_b', 'Garden and landscaping'), t('about.eco4_c', 'Swimming pools and amenities'), t('about.eco4_d', 'Compound walls and gates'), t('about.eco4_e', 'Solar and infrastructure')] },
+        { icon: Compass, color: '#5a4fb0', title: t('about.eco5', 'Legal & advisory'), items: [t('about.eco5_a', 'Legal documentation help'), t('about.eco5_b', 'Advocate review and coordination'), t('about.eco5_c', 'Vastu consultation'), t('about.eco5_d', 'Site visit and measurement'), t('about.eco5_e', 'Property management')] },
+        { icon: Plane, color: '#5a4fb0', title: t('about.eco6', 'Specialised services'), items: [t('about.eco6_a', 'NRI property services'), t('about.eco6_b', 'Agent and local partner programme'), t('about.eco6_c', 'Property investment advice'), t('about.eco6_d', 'Custom requirements')] }
+    ];
+
+    const benefits = [
+        { title: t('about.ben1', 'Fast and efficient'), text: t('about.ben1_text', 'Simple processes that save you time and cut delays.') },
+        { title: t('about.ben2', 'Legally checked'), text: t('about.ben2_text', 'Properties and transactions are checked against the rules before they go ahead.') },
+        { title: t('about.ben3', 'Value for money'), text: t('about.ben3_text', 'Fair pricing with no hidden charges.') },
+        { title: t('about.ben4', 'Dedicated support'), text: t('about.ben4_text', 'A person who knows your case, with you at every step.') },
+        { title: t('about.ben5', 'Digital first'), text: t('about.ben5_text', 'Track your requests online and get updates as things move.') }
+    ];
+
     return (
-        <div className="about-page">
-            {/* Hero Section */}
-            <div className="about-hero">
-                <div className="about-hero-content">
-                    <h1>About Purnasiddhi</h1>
-                    <p className="tagline">One Call. Complete Property Solution.</p>
-                    <p className="hero-description">
-                        Transforming property dreams into reality through innovative solutions and unwavering commitment to excellence.
+        <div className="site ab">
+            <section className="site-hero">
+                <div className="site-hero-inner">
+                    <span className="site-eyebrow">
+                        <BadgeCheck size={16} />
+                        {t('common.tagline')}
+                    </span>
+                    <h1>{t('about.title', 'About us')}</h1>
+                    <p className="site-hero-sub">
+                        {t('about.sub', 'Turning property plans into reality, with simple solutions and a firm commitment to doing things right.')}
                     </p>
                 </div>
-            </div>
+            </section>
 
-            <div className="about-container">
-                {/* Vision & Mission */}
-                <section className="about-section vision-mission">
-                    <div className="vm-card">
-                        <div className="vm-icon"><Target size={48} /></div>
-                        <h2>Our Vision</h2>
+            {/* Vision & mission */}
+            <section className="site-section tight">
+                <div className="site-container ab-vm">
+                    <div className="site-card ab-vm-card">
+                        <span className="site-icon solid"><Target size={22} /></span>
+                        <h3>{t('about.vision', 'Our vision')}</h3>
+                        <p>{t('about.vision_text', 'To be the most trusted and complete property service platform, changing how people buy, sell, invest in and manage property across India.')}</p>
+                    </div>
+                    <div className="site-card ab-vm-card">
+                        <span className="site-icon solid"><Zap size={22} /></span>
+                        <h3>{t('about.mission', 'Our mission')}</h3>
+                        <p>{t('about.mission_text', 'To make real estate simple with clear, reliable, end-to-end property services, so every customer can decide with confidence.')}</p>
+                    </div>
+                </div>
+            </section>
+
+            {/* Who we are */}
+            <section className="site-section site-section-alt">
+                <div className="site-container ab-who">
+                    <div className="ab-who-text">
+                        <h2>{t('about.who', 'Who we are')}</h2>
                         <p>
-                            To be the most trusted and comprehensive property service platform, revolutionizing how people buy, 
-                            sell, invest, and manage properties across India.
+                            <strong>{t('common.company_name')}</strong>{' '}
+                            {t('about.who_p1', 'is a full-service property company that brings buyers, sellers, investors and developers together in one place.')}
                         </p>
+                        <p>{t('about.who_p2', 'A property deal is more than a transaction. It is a life-changing decision. That is why we handle every part of it: buying and selling, verification, investment, NRI support, development, legal work and advice.')}</p>
+                        <Link to="/services" className="site-btn site-btn-primary">
+                            {t('home.explore_services', 'Explore services')} <ArrowRight size={18} />
+                        </Link>
                     </div>
-                    <div className="vm-card">
-                        <div className="vm-icon"><Zap size={48} /></div>
-                        <h2>Our Mission</h2>
-                        <p>
-                            To simplify the complex world of real estate by providing seamless, transparent, and reliable 
-                            end-to-end property solutions that empower every customer to make confident decisions.
-                        </p>
+                    <div className="ab-stats">
+                        {STATS.map((s) => (
+                            <div key={s.key} className="ab-stat">
+                                <span className="ab-stat-value">{s.value}</span>
+                                <span className="ab-stat-label">{t(`about.${s.key}`, s.label)}</span>
+                            </div>
+                        ))}
                     </div>
-                </section>
+                </div>
+            </section>
 
-                {/* Who We Are */}
-                <section className="about-section who-we-are">
-                    <div className="section-header">
-                        <Building2 size={40} />
-                        <h2>Who We Are</h2>
+            {/* What makes us different */}
+            <section className="site-section">
+                <div className="site-container">
+                    <div className="site-head">
+                        <h2>{t('about.diff_title', 'What makes us different')}</h2>
                     </div>
-                    <div className="content-grid">
-                        <div className="content-text">
-                            <p>
-                                <strong>Purnasiddhi Developers & Investors</strong> is a full-service property solutions platform 
-                                that brings together buyers, sellers, investors, and developers under one unified ecosystem.
-                            </p>
-                            <p>
-                                We understand that property transactions are more than just deals—they're life-changing decisions. 
-                                That's why we've built a platform that handles every aspect of property services:
-                            </p>
-                            <ul>
-                                <li>🏡 <strong>Buying & Selling:</strong> Residential plots, flats, and commercial properties</li>
-                                <li>✅ <strong>Verification Services:</strong> Complete property documentation and legal verification</li>
-                                <li>💼 <strong>Investment Opportunities:</strong> Partnerships, joint ventures, and land development</li>
-                                <li>✈️ <strong>NRI Services:</strong> Specialized support for Non-Resident Indians</li>
-                                <li>🏗️ <strong>Development:</strong> Farmhouse construction, garden development, and infrastructure</li>
-                                <li>⚖️ <strong>Legal Support:</strong> Documentation, advocate coordination, and compliance</li>
-                                <li>🧭 <strong>Advisory Services:</strong> Vastu consultation and site planning</li>
-                                <li>👥 <strong>Partner Network:</strong> Connect with verified agents and local partners</li>
-                            </ul>
-                        </div>
+                    <div className="ab-diff">
+                        {differentiators.map(({ icon: Icon, title, text }) => (
+                            <div key={title} className="site-card ab-diff-card">
+                                <span className="site-icon"><Icon size={22} /></span>
+                                <div>
+                                    <h3>{title}</h3>
+                                    <p>{text}</p>
+                                </div>
+                            </div>
+                        ))}
                     </div>
-                </section>
+                </div>
+            </section>
 
-                {/* What Makes Us Different */}
-                <section className="about-section differentiators">
-                    <div className="section-header">
-                        <Award size={40} />
-                        <h2>What Makes Us Different</h2>
+            {/* What we do */}
+            <section className="site-section site-section-alt">
+                <div className="site-container">
+                    <div className="site-head">
+                        <h2>{t('about.eco_title', 'Everything we do')}</h2>
+                        <p>{t('home.hero_subtitle')}</p>
                     </div>
-                    <div className="diff-grid">
-                        <div className="diff-card">
-                            <div className="diff-icon"><Shield size={32} /></div>
-                            <h3>Complete Transparency</h3>
-                            <p>Every property detail, document, and transaction is clear and verified. No hidden surprises.</p>
-                        </div>
-                        <div className="diff-card">
-                            <div className="diff-icon"><Zap size={32} /></div>
-                            <h3>One-Stop Solution</h3>
-                            <p>From property search to final registration—everything you need under one roof.</p>
-                        </div>
-                        <div className="diff-card">
-                            <div className="diff-icon"><Users size={32} /></div>
-                            <h3>Expert Team</h3>
-                            <p>Experienced professionals in real estate, legal, finance, and construction domains.</p>
-                        </div>
-                        <div className="diff-card">
-                            <div className="diff-icon"><TrendingUp size={32} /></div>
-                            <h3>Growth Focused</h3>
-                            <p>We don't just facilitate transactions—we help you build wealth through smart property decisions.</p>
-                        </div>
-                        <div className="diff-card">
-                            <div className="diff-icon"><Heart size={32} /></div>
-                            <h3>Customer First</h3>
-                            <p>Your success is our success. Personalized service tailored to your unique requirements.</p>
-                        </div>
-                        <div className="diff-card">
-                            <div className="diff-icon"><Building2 size={32} /></div>
-                            <h3>Verified Network</h3>
-                            <p>Strong network of verified properties, developers, and service providers.</p>
-                        </div>
+                    <div className="ab-eco">
+                        {ecosystem.map(({ icon: Icon, color, title, items }) => (
+                            <div key={title} className="site-card ab-eco-card" style={{ '--tone': color } as React.CSSProperties}>
+                                <div className="ab-eco-head">
+                                    <span className="site-icon"><Icon size={20} /></span>
+                                    <h3>{title}</h3>
+                                </div>
+                                <ul>
+                                    {items.map((item) => (
+                                        <li key={item}><CheckCircle2 size={16} /> {item}</li>
+                                    ))}
+                                </ul>
+                            </div>
+                        ))}
                     </div>
-                </section>
+                </div>
+            </section>
 
-                {/* Our Services Spectrum */}
-                <section className="about-section services-spectrum">
-                    <div className="section-header">
-                        <h2>Comprehensive Service Ecosystem</h2>
+            {/* Our promise */}
+            <section className="site-section">
+                <div className="site-container">
+                    <div className="site-head">
+                        <h2>{t('about.promise_title', 'Our promise to you')}</h2>
                     </div>
-                    <div className="spectrum-grid">
-                        <div className="spectrum-category">
-                            <h3>🏘️ Property Transactions</h3>
-                            <ul>
-                                <li>Plot Services (Buy, Sell, Rent, Sole Selling)</li>
-                                <li>Flat Services (New, Resale, Under Construction)</li>
-                                <li>Commercial Properties</li>
-                                <li>Farmhouse & Agricultural Land</li>
-                            </ul>
-                        </div>
-                        <div className="spectrum-category">
-                            <h3>📋 Documentation & Verification</h3>
-                            <ul>
-                                <li>7/12 Extract & 8A Verification</li>
-                                <li>Property Search Reports</li>
-                                <li>Zone Certificates & Village Maps</li>
-                                <li>Legal Verification & Title Check</li>
-                                <li>Government Measurement Coordination</li>
-                            </ul>
-                        </div>
-                        <div className="spectrum-category">
-                            <h3>🤝 Investment & Partnerships</h3>
-                            <ul>
-                                <li>Land Owner Partnerships</li>
-                                <li>Joint Ventures (JV)</li>
-                                <li>Investment in Development Projects</li>
-                                <li>Company Partnerships</li>
-                                <li>Sole Selling Agreements</li>
-                            </ul>
-                        </div>
-                        <div className="spectrum-category">
-                            <h3>🏗️ Development Services</h3>
-                            <ul>
-                                <li>Farmhouse Construction</li>
-                                <li>Garden & Landscaping</li>
-                                <li>Swimming Pools & Amenities</li>
-                                <li>Compound Walls & Gates</li>
-                                <li>Solar & Infrastructure</li>
-                            </ul>
-                        </div>
-                        <div className="spectrum-category">
-                            <h3>⚖️ Legal & Advisory</h3>
-                            <ul>
-                                <li>Legal Documentation Assistance</li>
-                                <li>Advocate Review & Coordination</li>
-                                <li>Vastu Consultation</li>
-                                <li>Site Visit & Measurement</li>
-                                <li>Property Management</li>
-                            </ul>
-                        </div>
-                        <div className="spectrum-category">
-                            <h3>✈️ Specialized Services</h3>
-                            <ul>
-                                <li>NRI Property Services</li>
-                                <li>Agent / Local Partner Program</li>
-                                <li>Property Investment Advisory</li>
-                                <li>Custom Requirements</li>
-                            </ul>
-                        </div>
+                    <div className="ab-benefits">
+                        {benefits.map(({ title, text }) => (
+                            <div key={title} className="ab-benefit">
+                                <CheckCircle2 size={22} />
+                                <div>
+                                    <h4>{title}</h4>
+                                    <p>{text}</p>
+                                </div>
+                            </div>
+                        ))}
                     </div>
-                </section>
+                </div>
+            </section>
 
-                {/* Why Choose Us */}
-                <section className="about-section why-choose">
-                    <div className="section-header">
-                        <h2>Why Thousands Choose Purnasiddhi</h2>
+            <section className="site-cta-wrap">
+                <div className="site-cta">
+                    <div>
+                        <h2>{t('about.cta_title', 'Ready to start your property journey?')}</h2>
+                        <p>{t('about.cta_text', 'Tell us what you need and our team will take it from there.')}</p>
                     </div>
-                    <div className="stats-grid">
-                        <div className="stat-card">
-                            <div className="stat-number">10,000+</div>
-                            <div className="stat-label">Happy Customers</div>
-                        </div>
-                        <div className="stat-card">
-                            <div className="stat-number">2,500+</div>
-                            <div className="stat-label">Properties Listed</div>
-                        </div>
-                        <div className="stat-card">
-                            <div className="stat-number">1,000+</div>
-                            <div className="stat-label">Successful Transactions</div>
-                        </div>
-                        <div className="stat-card">
-                            <div className="stat-number">50+</div>
-                            <div className="stat-label">Partner Agents</div>
-                        </div>
+                    <div className="site-cta-actions">
+                        <Link to="/services" className="site-btn site-btn-light">
+                            {t('home.explore_services', 'Explore services')} <ArrowRight size={18} />
+                        </Link>
+                        <Link to="/contact" className="site-btn site-btn-outline-light">
+                            <PhoneCall size={18} /> {t('nav.contact')}
+                        </Link>
                     </div>
-                    <div className="benefits-list">
-                        <div className="benefit-item">
-                            <div className="benefit-icon">✅</div>
-                            <div>
-                                <h4>Complete Transparency</h4>
-                                <p>Every detail, document, and process is transparent. You know exactly what you're getting.</p>
-                            </div>
-                        </div>
-                        <div className="benefit-item">
-                            <div className="benefit-icon">⚡</div>
-                            <div>
-                                <h4>Fast & Efficient</h4>
-                                <p>Streamlined processes that save you time and eliminate unnecessary delays.</p>
-                            </div>
-                        </div>
-                        <div className="benefit-item">
-                            <div className="benefit-icon">🛡️</div>
-                            <div>
-                                <h4>100% Legal Compliance</h4>
-                                <p>All properties and transactions are legally verified and compliant with regulations.</p>
-                            </div>
-                        </div>
-                        <div className="benefit-item">
-                            <div className="benefit-icon">💰</div>
-                            <div>
-                                <h4>Value for Money</h4>
-                                <p>Competitive pricing with no hidden charges. Best value in the market.</p>
-                            </div>
-                        </div>
-                        <div className="benefit-item">
-                            <div className="benefit-icon">🤝</div>
-                            <div>
-                                <h4>Dedicated Support</h4>
-                                <p>Personal relationship manager for every client. We're with you at every step.</p>
-                            </div>
-                        </div>
-                        <div className="benefit-item">
-                            <div className="benefit-icon">📱</div>
-                            <div>
-                                <h4>Digital First</h4>
-                                <p>Modern platform with easy tracking, online document management, and instant updates.</p>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                {/* CTA Section */}
-                <section className="about-cta">
-                    <h2>Ready to Start Your Property Journey?</h2>
-                    <p>Join thousands of satisfied customers who trusted Purnasiddhi for their property needs.</p>
-                    <div className="cta-buttons">
-                        <button onClick={() => window.location.href = '/services'} className="btn-primary">Explore Services</button>
-                        <button onClick={() => window.location.href = '/contact'} className="btn-secondary">Contact Us</button>
-                    </div>
-                </section>
-            </div>
+                </div>
+            </section>
         </div>
     );
 };

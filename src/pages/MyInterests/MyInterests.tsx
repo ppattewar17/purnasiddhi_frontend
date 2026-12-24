@@ -93,7 +93,7 @@ const MyInterests: React.FC = () => {
                     </div>
                     <button
                         className="btn-browse"
-                        onClick={() => navigate('/available-plots')}
+                        onClick={() => navigate('/available-properties')}
                     >
                         Browse More Plots
                     </button>
@@ -143,7 +143,12 @@ const MyInterests: React.FC = () => {
 
                                 {interest.plotId && (
                                     <div className="plot-info">
-                                        <h3>{interest.plotId.caseId}</h3>
+                                        <h3>
+                                            {interest.plotId.category === 'FLAT'
+                                                ? `${interest.plotId.bhkType ? `${interest.plotId.bhkType} ` : ''}Flat${interest.plotId.listingType === 'RENT' ? ' for Rent' : ''}`
+                                                : 'Plot'}{' '}
+                                            · {interest.plotId.caseId}
+                                        </h3>
                                         <div className="plot-location">
                                             <MapPin size={16} />
                                             <span>
@@ -153,6 +158,16 @@ const MyInterests: React.FC = () => {
                                         {interest.plotId.metadata?.plotSize && (
                                             <div className="plot-detail">
                                                 <strong>Size:</strong> {interest.plotId.metadata.plotSize}
+                                            </div>
+                                        )}
+                                        {interest.plotId.category === 'FLAT' && interest.plotId.carpetArea && (
+                                            <div className="plot-detail">
+                                                <strong>Carpet area:</strong> {interest.plotId.carpetArea} sq.ft
+                                            </div>
+                                        )}
+                                        {interest.plotId.category === 'FLAT' && interest.plotId.price && (
+                                            <div className="plot-detail">
+                                                <strong>{interest.plotId.priceLabel || 'Price'}:</strong> ₹{interest.plotId.price}
                                             </div>
                                         )}
                                         {interest.plotId.metadata?.budget && (
@@ -240,9 +255,9 @@ const MyInterests: React.FC = () => {
                         <p>Browse available plots and express your interest to see them here</p>
                         <button
                             className="btn-primary"
-                            onClick={() => navigate('/available-plots')}
+                            onClick={() => navigate('/available-properties')}
                         >
-                            Browse Available Plots
+                            Browse Available Properties
                         </button>
                     </div>
                 )}

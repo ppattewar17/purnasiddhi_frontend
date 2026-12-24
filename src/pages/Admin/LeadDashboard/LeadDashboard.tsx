@@ -12,7 +12,6 @@ interface DashboardStats {
   hotLeads: number;
   conversionRate: string;
   todaysMeetings: number;
-  overdueFollowups: number;
   statusBreakdown: { [key: string]: number };
   priorityBreakdown: { [key: string]: number };
 }
@@ -25,7 +24,6 @@ const LeadDashboard: React.FC = () => {
     hotLeads: 0,
     conversionRate: '0%',
     todaysMeetings: 0,
-    overdueFollowups: 0,
     statusBreakdown: {},
     priorityBreakdown: {}
   });
@@ -128,14 +126,6 @@ const LeadDashboard: React.FC = () => {
           <div className="stat-content">
             <h3>Today's Meetings</h3>
             <p className="stat-number">{stats.todaysMeetings}</p>
-          </div>
-        </div>
-
-        <div className="stat-card stat-followups" onClick={() => navigate('/admin/followups')}>
-          <div className="stat-icon">⚠️</div>
-          <div className="stat-content">
-            <h3>Overdue Follow-ups</h3>
-            <p className="stat-number">{stats.overdueFollowups}</p>
           </div>
         </div>
       </div>
@@ -265,9 +255,6 @@ const LeadDashboard: React.FC = () => {
           </button>
           <button className="action-btn" onClick={() => navigate('/admin/calendar')}>
             📅 Schedule Meeting
-          </button>
-          <button className="action-btn" onClick={() => navigate('/admin/followups')}>
-            📝 Create Follow-up
           </button>
         </div>
       </div>

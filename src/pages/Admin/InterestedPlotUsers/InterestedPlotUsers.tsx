@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Search,
   MapPin,
@@ -8,6 +8,8 @@ import {
   ArrowLeft,
   ArrowRight,
   LandPlot,
+  Building2,
+  Camera,
   BarChart3,
   BadgeCheck,
   Hourglass,
@@ -16,7 +18,7 @@ import {
   X
 } from 'lucide-react';
 import { adminPlotInterestService } from '../../../services/adminPlotInterestService';
-import { PlotSummary, SortingCounts, formatPrice, getApiErrorMessage } from './plotInterestUtils';
+import { PlotSummary, SortingCounts, formatPrice, getApiErrorMessage, propertyKindLabel } from './plotInterestUtils';
 import './InterestedPlotUsersPage.css';
 
 interface PlotGroup {
@@ -27,15 +29,12 @@ interface PlotGroup {
   sortingCounts: SortingCounts;
 }
 
-interface Stats {
-  totalInterests: number;
-  qualifiedLeads: number;
-}
+type CategoryFilter = 'ALL' | 'PLOT' | 'FLAT';
 
-interface SortingStatusBreakdown {
-  _id: string;
-  count: number;
-}
+const parseCategory = (value: string | null): CategoryFilter => {
+  const upper = (value || '').toUpperCase();
+  return upper === 'PLOT' || upper === 'FLAT' ? upper : 'ALL';
+};
 
 type SortKey = 'latest' | 'most' | 'genuine' | 'pending';
 
@@ -61,9 +60,10 @@ const timeAgo = (value?: string) => {
 
 const InterestedPlotUsers: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const category = parseCategory(searchParams.get('type'));
   const [plots, setPlots] = useState<PlotGroup[]>([]);
-  const [stats, setStats] = useState<Stats>({ totalInterests: 0, qualifiedLeads: 0 });
-  const [sortingBreakdown, setSortingBreakdown] = useState<SortingStatusBreakdown[]>([]);
+  const [categoryCounts, setCategoryCounts] = useState<{ PLOT: number; FLAT: number }>({ PLOT: 0, FLAT: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
@@ -74,32 +74,48 @@ const InterestedPlotUsers: React.FC = () => {
       setLoading(true);
       setError('');
 
-      const [statsResponse, plotWiseResponse] = await Promise.all([
-        adminPlotInterestService.getStats(),
-        adminPlotInterestService.getPlotWiseInterests()
-      ]);
+      const plotWiseResponse = await adminPlotInterestService.getPlotWiseInterests(
+        category === 'ALL' ? undefined : category
+      );
 
-      if (statsResponse.success) {
-        setStats(statsResponse.data.summary);
-        setSortingBreakdown(statsResponse.data.sortingStatusBreakdown || []);
-      }
       if (plotWiseResponse.success) {
         setPlots(plotWiseResponse.data.plots || []);
+        setCategoryCounts(plotWiseResponse.data.categoryCounts || { PLOT: 0, FLAT: 0 });
       }
     } catch (err) {
       console.error('Error fetching plot-wise interests:', err);
-      setError(getApiErrorMessage(err, 'Failed to load interested plot users'));
+      setError(getApiErrorMessage(err, 'Failed to load interested users'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [category]);
+
+  const handleCategoryChange = (next: CategoryFilter) => {
+    const params = new URLSearchParams(searchParams);
+    if (next === 'ALL') params.delete('type');
+    else params.set('type', next.toLowerCase());
+    setSearchParams(params, { replace: true });
+  };
 
   useEffect(() => {
     fetchData();
   }, [fetchData]);
 
-  const getSortingCount = (status: string) =>
-    sortingBreakdown.find((s) => s._id === status)?.count || 0;
+  // Stats follow the Plot / Flat filter
+  const totals = useMemo(
+    () =>
+      plots.reduce(
+        (acc, g) => ({
+          enquiries: acc.enquiries + (g.totalInterests || 0),
+          genuine: acc.genuine + (g.sortingCounts?.genuine || 0),
+          pending: acc.pending + (g.sortingCounts?.pending || 0)
+        }),
+        { enquiries: 0, genuine: 0, pending: 0 }
+      ),
+    [plots]
+  );
+  const noun = category === 'FLAT' ? 'flat' : category === 'PLOT' ? 'plot' : 'property';
+  const nouns = noun === 'property' ? 'properties' : `${noun}s`;
 
   const visiblePlots = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
@@ -121,10 +137,16 @@ const InterestedPlotUsers: React.FC = () => {
   }, [plots, searchTerm, sortKey]);
 
   const statCards = [
-    { label: 'Plots with interest', value: plots.length, hint: 'unique plots', icon: <LandPlot size={22} />, tone: 'blue' },
-    { label: 'Total enquiries', value: stats.totalInterests, hint: 'across all plots', icon: <BarChart3 size={22} />, tone: 'violet' },
-    { label: 'Genuine leads', value: getSortingCount('GENUINE'), hint: 'ready to follow up', icon: <BadgeCheck size={22} />, tone: 'green' },
-    { label: 'Pending review', value: getSortingCount('PENDING'), hint: 'need sorting', icon: <Hourglass size={22} />, tone: 'amber' }
+    {
+      label: `${nouns.charAt(0).toUpperCase()}${nouns.slice(1)} with interest`,
+      value: plots.length,
+      hint: `unique ${nouns}`,
+      icon: category === 'FLAT' ? <Building2 size={22} /> : <LandPlot size={22} />,
+      tone: 'blue'
+    },
+    { label: 'Total enquiries', value: totals.enquiries, hint: `across all ${nouns}`, icon: <BarChart3 size={22} />, tone: 'violet' },
+    { label: 'Genuine leads', value: totals.genuine, hint: 'ready to follow up', icon: <BadgeCheck size={22} />, tone: 'green' },
+    { label: 'Pending review', value: totals.pending, hint: 'need sorting', icon: <Hourglass size={22} />, tone: 'amber' }
   ];
 
   return (
@@ -133,8 +155,8 @@ const InterestedPlotUsers: React.FC = () => {
       <div className="ipu-header">
         <div>
           <span className="ipu-eyebrow">Lead Management</span>
-          <h1>Interested Plot Users</h1>
-          <p>Every plot that customers have shown interest in, with their lead status at a glance.</p>
+          <h1>Interested Users</h1>
+          <p>Every plot and flat that customers have shown interest in, with their lead status at a glance.</p>
         </div>
         <div className="ipu-header-actions">
           <button className="ipu-btn ghost" onClick={fetchData} disabled={loading} title="Refresh">
@@ -162,11 +184,23 @@ const InterestedPlotUsers: React.FC = () => {
 
       {/* Toolbar */}
       <div className="ipu-toolbar">
+        <div className="ipu-sort">
+          <label htmlFor="ipu-type">Property type</label>
+          <select
+            id="ipu-type"
+            value={category}
+            onChange={(e) => handleCategoryChange(e.target.value as CategoryFilter)}
+          >
+            <option value="ALL">All ({categoryCounts.PLOT + categoryCounts.FLAT})</option>
+            <option value="PLOT">Plots ({categoryCounts.PLOT})</option>
+            <option value="FLAT">Flats ({categoryCounts.FLAT})</option>
+          </select>
+        </div>
         <div className="ipu-search">
           <Search size={18} />
           <input
             type="text"
-            placeholder="Search by plot name, plot ID, area or city..."
+            placeholder={`Search by ${noun} name, ID, area or city...`}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
@@ -187,7 +221,7 @@ const InterestedPlotUsers: React.FC = () => {
         </div>
         {!loading && !error && (
           <span className="ipu-count">
-            {visiblePlots.length} plot{visiblePlots.length === 1 ? '' : 's'}
+            {visiblePlots.length} {visiblePlots.length === 1 ? noun : nouns}
           </span>
         )}
       </div>
@@ -213,12 +247,12 @@ const InterestedPlotUsers: React.FC = () => {
         </div>
       ) : visiblePlots.length === 0 ? (
         <div className="ipu-empty">
-          <LandPlot size={44} />
-          <p>{searchTerm ? 'No plots match your search' : 'No interest requests yet'}</p>
+          {category === 'FLAT' ? <Building2 size={44} /> : <LandPlot size={44} />}
+          <p>{searchTerm ? `No ${nouns} match your search` : `No interest requests for ${nouns} yet`}</p>
           <span>
             {searchTerm
-              ? 'Try a different plot ID, area or city.'
-              : 'When a customer taps “I am interested” on a plot, it will appear here.'}
+              ? 'Try a different ID, area or city.'
+              : `When a customer taps “I am interested” on a ${noun === 'property' ? 'plot or flat' : noun}, it will appear here.`}
           </span>
           {searchTerm && (
             <button className="ipu-btn ghost" onClick={() => setSearchTerm('')}>
@@ -234,7 +268,12 @@ const InterestedPlotUsers: React.FC = () => {
             return (
               <article key={group._id} className="ipu-card">
                 <div className="ipu-card-top">
-                  <span className="ipu-plot-id">{plot.caseId || 'No plot ID'}</span>
+                  <span className="ipu-id-group">
+                    <span className="ipu-plot-id">{plot.caseId || 'No ID'}</span>
+                    <span className={`ipu-kind ${plot.category === 'FLAT' ? 'flat' : 'plot'}`}>
+                      {propertyKindLabel(plot)}
+                    </span>
+                  </span>
                   <span className="ipu-interest-badge">
                     <Users size={14} /> {group.totalInterests} interested
                   </span>
@@ -254,6 +293,11 @@ const InterestedPlotUsers: React.FC = () => {
                   {plot.size && (
                     <span className="ipu-size">
                       <Maximize size={13} /> {plot.size}
+                    </span>
+                  )}
+                  {plot.category === 'FLAT' && !!plot.photoCount && (
+                    <span className="ipu-size">
+                      <Camera size={13} /> {plot.photoCount}
                     </span>
                   )}
                 </div>

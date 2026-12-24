@@ -16,6 +16,15 @@ import PhotoUploader from '../../components/PhotoUploader/PhotoUploader';
 import { Building2, MapPin, DollarSign, Home, Key, Hammer, TrendingUp, FileText, Handshake, Camera } from 'lucide-react';
 import './FlatServicesForm.css';
 
+// "₹75 L" / "₹1.2 Cr" preview under price inputs
+const priceInWords = (value: string) => {
+    const num = Number(value);
+    if (!value || !Number.isFinite(num) || num <= 0) return '';
+    if (num >= 10000000) return `≈ ₹${(num / 10000000).toFixed(2).replace(/\.?0+$/, '')} Crore`;
+    if (num >= 100000) return `≈ ₹${(num / 100000).toFixed(2).replace(/\.?0+$/, '')} Lakh`;
+    return `≈ ₹${num.toLocaleString('en-IN')}`;
+};
+
 const UniversalFlatForm: React.FC = () => {
     const navigate = useNavigate();
     const location = useLocation();
@@ -82,7 +91,23 @@ const UniversalFlatForm: React.FC = () => {
             parkingRequirement: 'Yes',
             preferredFloor: '',
             loanRequirement: 'No',
-            additionalRequirements: ''
+            additionalRequirements: '',
+            // Owner side (sell / exclusive sale / rent out)
+            flatTitle: '',
+            buildingName: '',
+            builtUpArea: '',
+            floorNumber: '',
+            totalFloors: '',
+            propertyAge: '',
+            possessionStatus: 'Ready to Move',
+            furnishingStatus: 'Unfurnished',
+            parkingSpaces: '1 Covered',
+            securityDeposit: '',
+            maintenanceCharges: '',
+            availableFrom: '',
+            leaseTerms: '',
+            saleTimeline: '',
+            propertyDescription: ''
         })
     );
 
@@ -112,6 +137,13 @@ const UniversalFlatForm: React.FC = () => {
                 Object.fromEntries(
                     Object.entries(obj).filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== '')
                 );
+            // Owner listings (exclusive sale, rent out) are sent as multipart with the flat photos
+            const withPhotos = (obj: Record<string, unknown>) => {
+                const payload = new FormData();
+                Object.entries(obj).forEach(([key, value]) => payload.append(key, String(value).trim()));
+                photos.forEach((photo) => payload.append('photos', photo));
+                return payload;
+            };
             const city = formData.preferredLocation.trim();
             const areas = formData.preferredAreas.trim();
             const cityWithAreas = areas ? `${city} (${areas})` : city;
@@ -121,6 +153,21 @@ const UniversalFlatForm: React.FC = () => {
                 phoneNumber: formData.phoneNumber,
                 contactNumber: formData.phoneNumber,
                 email: formData.email
+            };
+            // Flat details shared by every owner listing (sell, exclusive sale, rent out)
+            const ownerFlat = {
+                locality: areas,
+                flatTitle: formData.flatTitle,
+                buildingName: formData.buildingName,
+                bhkType: formData.bhkType,
+                carpetArea: formData.carpetArea,
+                builtUpArea: formData.builtUpArea,
+                floor: formData.floorNumber,
+                totalFloors: formData.totalFloors,
+                propertyAge: formData.propertyAge,
+                furnishingStatus: formData.furnishingStatus,
+                parkingSpaces: formData.parkingSpaces,
+                propertyDescription: formData.propertyDescription
             };
             // Details the chosen API has no field for are kept in the free-text notes
             const extraNotes = (parts: Array<[string, string]>) =>
@@ -179,28 +226,27 @@ const UniversalFlatForm: React.FC = () => {
                     ])
                 }), token);
             } else if (type === 'exclusive-sale') {
-                response = await createExclusiveSaleRequest(clean({
+                response = await createExclusiveSaleRequest(withPhotos(clean({
                     ...contact,
-                    location: cityWithAreas,
-                    bhkType: formData.bhkType,
-                    carpetArea: formData.carpetArea,
-                    floor: formData.preferredFloor,
-                    furnishingStatus: formData.furnishingPreference,
-                    parkingSpaces: formData.parkingRequirement,
+                    ...ownerFlat,
+                    location: city,
                     expectedAskingPrice: formData.budgetFrom,
+                    possessionStatus: formData.possessionStatus,
+                    saleTimeline: formData.saleTimeline,
                     additionalInformation: formData.additionalRequirements
-                }), token);
+                })), token);
             } else if (type === 'rent' && rentRole === 'landlord') {
-                response = await createFlatRentLandlordRequest(clean({
+                response = await createFlatRentLandlordRequest(withPhotos(clean({
                     ...contact,
-                    propertyLocation: cityWithAreas,
-                    bhkType: formData.bhkType,
-                    carpetArea: formData.carpetArea,
+                    ...ownerFlat,
+                    propertyLocation: city,
                     monthlyRent: formData.budgetFrom,
-                    furnishingStatus: formData.furnishingPreference,
-                    parkingSpaces: formData.parkingRequirement,
-                    propertyDescription: extraNotes([['Floor', formData.preferredFloor]])
-                }), token);
+                    securityDeposit: formData.securityDeposit,
+                    maintenanceCharges: formData.maintenanceCharges,
+                    availableFrom: formData.availableFrom,
+                    leaseTerms: formData.leaseTerms,
+                    additionalInformation: formData.additionalRequirements
+                })), token);
             } else if (type === 'rent') {
                 response = await createFlatRentTenantRequest(clean({
                     ...contact,
@@ -218,30 +264,14 @@ const UniversalFlatForm: React.FC = () => {
                 }), token);
             } else if (type === 'sale') {
                 // Sell requests go to the flat sale API as multipart, with the flat photos attached
-                const payload = new FormData();
-                const fields: Record<string, string> = {
-                    fullName: formData.fullName,
-                    ownerName: formData.fullName,
-                    phoneNumber: formData.phoneNumber,
-                    contactNumber: formData.phoneNumber,
-                    email: formData.email,
-                    location: formData.preferredLocation,
-                    locality: formData.preferredAreas,
-                    bhkType: formData.bhkType,
-                    carpetArea: formData.carpetArea,
+                response = await createFlatSaleRequest(withPhotos(clean({
+                    ...contact,
+                    ...ownerFlat,
+                    location: city,
                     askingPrice: formData.budgetFrom,
-                    floor: formData.preferredFloor,
-                    furnishingStatus: formData.furnishingPreference,
-                    parkingSpaces: formData.parkingRequirement,
-                    propertyDescription: formData.additionalRequirements
-                };
-                Object.entries(fields).forEach(([key, value]) => {
-                    if (value !== undefined && value !== null && String(value).trim() !== '') {
-                        payload.append(key, String(value).trim());
-                    }
-                });
-                photos.forEach((photo) => payload.append('photos', photo));
-                response = await createFlatSaleRequest(payload, token);
+                    possessionStatus: formData.possessionStatus,
+                    additionalDetails: formData.additionalRequirements
+                })), token);
             } else {
                 // Any other path falls back to the general new purchase request
                 response = await createNewFlatPurchaseRequest(formData, token);
@@ -358,7 +388,275 @@ const UniversalFlatForm: React.FC = () => {
                         </div>
                     </div>
 
+                    {isSaleType && (
+                        <>
+                            {/* Flat being sold / rented out */}
+                            <div className="form-section">
+                                <h2><MapPin size={24} /> Flat Location</h2>
+                                <div className="form-grid">
+                                    <div className="form-group">
+                                        <label>City <span className="required">*</span></label>
+                                        <input
+                                            type="text"
+                                            name="preferredLocation"
+                                            value={formData.preferredLocation}
+                                            onChange={handleChange}
+                                            required
+                                            placeholder="E.g., Pune"
+                                        />
+                                    </div>
+                                    <div className="form-group">
+                                        <label>Locality / Area <span className="required">*</span></label>
+                                        <input
+                                            type="text"
+                                            name="preferredAreas"
+                                            value={formData.preferredAreas}
+                                            onChange={handleChange}
+                                            required
+                                            placeholder="E.g., Baner"
+                                        />
+                                        <small className="field-hint">Buyers search by this area on Available Properties.</small>
+                                    </div>
+                                    <div className="form-group full-width">
+                                        <label>Society / Building Name</label>
+                                        <input
+                                            type="text"
+                                            name="buildingName"
+                                            value={formData.buildingName}
+                                            onChange={handleChange}
+                                            placeholder="E.g., Green Valley Society, Wing B"
+                                        />
+                                        <small className="field-hint">Shared only with our team, not shown publicly.</small>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="form-section">
+                                <h2><Building2 size={24} /> Flat Details</h2>
+                                <div className="form-grid">
+                                    <div className="form-group full-width">
+                                        <label>Listing Title</label>
+                                        <input
+                                            type="text"
+                                            name="flatTitle"
+                                            value={formData.flatTitle}
+                                            onChange={handleChange}
+                                            maxLength={100}
+                                            placeholder={isLandlord ? 'E.g., Spacious 2 BHK near IT park' : 'E.g., East-facing 2 BHK with balcony view'}
+                                        />
+                                    </div>
+                                    <div className="form-group">
+                                        <label>BHK Type <span className="required">*</span></label>
+                                        <select name="bhkType" value={formData.bhkType} onChange={handleChange} required>
+                                            <option value="1 RK">1 RK</option>
+                                            <option value="1 BHK">1 BHK</option>
+                                            <option value="2 BHK">2 BHK</option>
+                                            <option value="3 BHK">3 BHK</option>
+                                            <option value="4 BHK">4 BHK</option>
+                                            <option value="5+ BHK">5+ BHK</option>
+                                            <option value="Studio">Studio</option>
+                                        </select>
+                                    </div>
+                                    <div className="form-group">
+                                        <label>Furnishing <span className="required">*</span></label>
+                                        <select name="furnishingStatus" value={formData.furnishingStatus} onChange={handleChange} required>
+                                            <option value="Unfurnished">Unfurnished</option>
+                                            <option value="Semi-Furnished">Semi-Furnished</option>
+                                            <option value="Fully Furnished">Fully Furnished</option>
+                                        </select>
+                                    </div>
+                                    <div className="form-group">
+                                        <label>Carpet Area (sq.ft) <span className="required">*</span></label>
+                                        <input
+                                            type="number"
+                                            name="carpetArea"
+                                            value={formData.carpetArea}
+                                            onChange={handleChange}
+                                            required
+                                            min={100}
+                                            placeholder="E.g., 650"
+                                        />
+                                    </div>
+                                    <div className="form-group">
+                                        <label>Built-up Area (sq.ft)</label>
+                                        <input
+                                            type="number"
+                                            name="builtUpArea"
+                                            value={formData.builtUpArea}
+                                            onChange={handleChange}
+                                            min={100}
+                                            placeholder="E.g., 850"
+                                        />
+                                    </div>
+                                    <div className="form-group">
+                                        <label>Floor No. <span className="required">*</span></label>
+                                        <input
+                                            type="number"
+                                            name="floorNumber"
+                                            value={formData.floorNumber}
+                                            onChange={handleChange}
+                                            required
+                                            min={0}
+                                            placeholder="0 for ground floor"
+                                        />
+                                    </div>
+                                    <div className="form-group">
+                                        <label>Total Floors in Building</label>
+                                        <input
+                                            type="number"
+                                            name="totalFloors"
+                                            value={formData.totalFloors}
+                                            onChange={handleChange}
+                                            min={formData.floorNumber || 1}
+                                            placeholder="E.g., 12"
+                                        />
+                                    </div>
+                                    <div className="form-group">
+                                        <label>Property Age</label>
+                                        <select name="propertyAge" value={formData.propertyAge} onChange={handleChange}>
+                                            <option value="">Select</option>
+                                            <option value="New / Under 1 year">New / Under 1 year</option>
+                                            <option value="1-5 years">1-5 years</option>
+                                            <option value="5-10 years">5-10 years</option>
+                                            <option value="10+ years">10+ years</option>
+                                        </select>
+                                    </div>
+                                    <div className="form-group">
+                                        <label>Parking</label>
+                                        <select name="parkingSpaces" value={formData.parkingSpaces} onChange={handleChange}>
+                                            <option value="None">No parking</option>
+                                            <option value="2 Wheeler">2-wheeler only</option>
+                                            <option value="1 Covered">1 covered car parking</option>
+                                            <option value="1 Open">1 open car parking</option>
+                                            <option value="2+ Car">2 or more car parkings</option>
+                                        </select>
+                                    </div>
+                                    {!isLandlord && (
+                                        <div className="form-group">
+                                            <label>Possession Status</label>
+                                            <select name="possessionStatus" value={formData.possessionStatus} onChange={handleChange}>
+                                                <option value="Ready to Move">Ready to move</option>
+                                                <option value="Under Construction">Under construction</option>
+                                                <option value="Currently Rented">Currently rented out</option>
+                                            </select>
+                                        </div>
+                                    )}
+                                    <div className="form-group full-width">
+                                        <label>Describe the Flat</label>
+                                        <textarea
+                                            name="propertyDescription"
+                                            value={formData.propertyDescription}
+                                            onChange={handleChange}
+                                            rows={4}
+                                            maxLength={2000}
+                                            placeholder="Facing, view, amenities (lift, gym, security), nearby schools / IT parks / metro..."
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="form-section">
+                                <h2><DollarSign size={24} /> {isLandlord ? 'Rent & Terms' : 'Price'}</h2>
+                                <div className="form-grid">
+                                    <div className="form-group">
+                                        <label>{isLandlord ? 'Monthly Rent' : 'Expected Price'} (₹) <span className="required">*</span></label>
+                                        <input
+                                            type="number"
+                                            name="budgetFrom"
+                                            value={formData.budgetFrom}
+                                            onChange={handleChange}
+                                            required
+                                            min={isLandlord ? 1000 : 100000}
+                                            placeholder={isLandlord ? 'E.g., 18000' : 'E.g., 7500000'}
+                                        />
+                                        {priceInWords(formData.budgetFrom) && (
+                                            <small className="field-hint">{priceInWords(formData.budgetFrom)}{isLandlord ? ' per month' : ''}</small>
+                                        )}
+                                    </div>
+                                    {isLandlord ? (
+                                        <>
+                                            <div className="form-group">
+                                                <label>Security Deposit (₹)</label>
+                                                <input
+                                                    type="number"
+                                                    name="securityDeposit"
+                                                    value={formData.securityDeposit}
+                                                    onChange={handleChange}
+                                                    min={0}
+                                                    placeholder="E.g., 50000"
+                                                />
+                                            </div>
+                                            <div className="form-group">
+                                                <label>Maintenance (₹ / month)</label>
+                                                <input
+                                                    type="number"
+                                                    name="maintenanceCharges"
+                                                    value={formData.maintenanceCharges}
+                                                    onChange={handleChange}
+                                                    min={0}
+                                                    placeholder="E.g., 2500 (0 if included)"
+                                                />
+                                            </div>
+                                            <div className="form-group">
+                                                <label>Available From</label>
+                                                <input
+                                                    type="date"
+                                                    name="availableFrom"
+                                                    value={formData.availableFrom}
+                                                    onChange={handleChange}
+                                                    min={new Date().toISOString().slice(0, 10)}
+                                                />
+                                            </div>
+                                            <div className="form-group full-width">
+                                                <label>Preferred Tenants / Lease Terms</label>
+                                                <input
+                                                    type="text"
+                                                    name="leaseTerms"
+                                                    value={formData.leaseTerms}
+                                                    onChange={handleChange}
+                                                    placeholder="E.g., Family preferred, 11-month agreement, no pets"
+                                                />
+                                            </div>
+                                        </>
+                                    ) : (
+                                        type === 'exclusive-sale' && (
+                                            <div className="form-group">
+                                                <label>How soon do you want to sell?</label>
+                                                <select name="saleTimeline" value={formData.saleTimeline} onChange={handleChange}>
+                                                    <option value="">Select</option>
+                                                    <option value="Immediately">Immediately</option>
+                                                    <option value="Within 3 months">Within 3 months</option>
+                                                    <option value="3-6 months">3-6 months</option>
+                                                    <option value="No hurry">No hurry</option>
+                                                </select>
+                                            </div>
+                                        )
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className="form-section">
+                                <h2><FileText size={24} /> Anything else for our team?</h2>
+                                <div className="form-grid">
+                                    <div className="form-group full-width">
+                                        <textarea
+                                            name="additionalRequirements"
+                                            value={formData.additionalRequirements}
+                                            onChange={handleChange}
+                                            rows={3}
+                                            maxLength={2000}
+                                            placeholder="E.g., best time to call, loan pending on flat, documents ready..."
+                                        />
+                                        <small className="field-hint">Only our team sees this.</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </>
+                    )}
+
                     {/* Property Details */}
+                    {!isSaleType && (
+                    <>
                     <div className="form-section">
                         <h2><MapPin size={24} /> Property {isSaleType ? 'Details' : 'Requirements'}</h2>
                         <div className="form-grid">
@@ -530,8 +828,10 @@ const UniversalFlatForm: React.FC = () => {
                             </div>
                         </div>
                     </div>
+                    </>
+                    )}
 
-                    {type === 'sale' && (
+                    {(type === 'sale' || type === 'exclusive-sale' || isLandlord) && (
                         <div className="form-section">
                             <h2><Camera size={24} /> Flat Photos</h2>
                             <p className="photo-section-hint">

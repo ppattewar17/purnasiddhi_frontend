@@ -1,0 +1,56 @@
+/* Submitted details (sd- prefix keeps styles scoped) */
+.sd-root {
+    display: grid;
+    gap: 14px;
+}
+
+.sd-section {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 14px 16px;
+}
+
+.sd-section h4 {
+    margin: 0 0 10px;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #334155;
+}
+
+.sd-section dl {
+    display: grid;
+    grid-template-columns: minmax(140px, 38%) 1fr;
+    gap: 6px 14px;
+    margin: 0;
+}
+
+.sd-section dt {
+    font-size: 13px;
+    color: #64748b;
+}
+
+.sd-section dd {
+    margin: 0;
+    font-size: 14px;
+    color: #0f172a;
+    word-break: break-word;
+    white-space: pre-wrap;
+}
+
+.sd-empty {
+    color: #64748b;
+    font-style: italic;
+}
+
+@media (max-width: 600px) {
+    .sd-section dl {
+        grid-template-columns: 1fr;
+    }
+
+    .sd-section dd {
+        margin-bottom: 6px;
+    }
+}

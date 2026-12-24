@@ -20,7 +20,7 @@ const NRIServiceFormWorking: React.FC = () => {
         alternateContact: '',
         serviceTypes: [] as string[],
         hasProperty: false,
-        propertyType: 'RESIDENTIAL',
+        propertyType: 'FLAT',
         propertyLocation: '',
         propertyAddress: '',
         currentStatus: 'VACANT',
@@ -74,6 +74,12 @@ const NRIServiceFormWorking: React.FC = () => {
             return;
         }
 
+        if (formData.serviceTypes.length === 0) {
+            setError('Please select at least one service you need.');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+        }
+
         setLoading(true);
         setError('');
 
@@ -88,7 +94,7 @@ const NRIServiceFormWorking: React.FC = () => {
                     email: formData.email,
                     alternateContact: formData.alternateContact
                 },
-                serviceType: formData.serviceTypes,
+                serviceTypes: formData.serviceTypes,
                 propertyDetails: formData.hasProperty ? {
                     hasProperty: true,
                     propertyType: formData.propertyType,
@@ -217,10 +223,11 @@ const NRIServiceFormWorking: React.FC = () => {
                                     <div className="form-field">
                                         <label>Property Type</label>
                                         <select name="propertyType" value={formData.propertyType} onChange={handleChange}>
-                                            <option value="RESIDENTIAL">Residential</option>
-                                            <option value="COMMERCIAL">Commercial</option>
-                                            <option value="AGRICULTURAL">Agricultural</option>
+                                            <option value="FLAT">Flat / Apartment</option>
+                                            <option value="HOUSE">House / Bungalow</option>
                                             <option value="PLOT">Plot</option>
+                                            <option value="COMMERCIAL">Commercial</option>
+                                            <option value="AGRICULTURAL">Agricultural land</option>
                                         </select>
                                     </div>
                                     <div className="form-field">

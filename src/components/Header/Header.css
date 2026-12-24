@@ -8,27 +8,29 @@
 }
 
 .header-container {
-    max-width: 1400px;
+    max-width: 1440px;
     margin: 0 auto;
-    padding: 0 20px;
+    padding: 0 24px;
+    min-height: 72px;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 20px;
+    gap: 24px;
 }
 
 .header-logo {
     text-decoration: none;
     color: var(--text-primary);
-    padding: 16px 0;
+    padding: 12px 0;
     flex-shrink: 0;
+    margin-right: auto;
 }
 
 .logo-text h1 {
-    font-size: 22px;
+    font-size: 20px;
     color: var(--primary);
     margin-bottom: 2px;
     font-weight: 700;
+    white-space: nowrap;
 }
 
 .logo-text p {
@@ -46,17 +48,17 @@
     cursor: pointer;
 }
 
+/* All menu links sit on one line, grouped on the right next to the account menu */
 .header-nav {
     display: flex;
-    gap: 8px;
+    gap: 4px;
     align-items: center;
-    flex-wrap: wrap;
-    flex: 1;
-    justify-content: center;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
 }
 
 .nav-link {
-    padding: 8px 16px;
+    padding: 8px 14px;
     font-size: 14px;
     font-weight: 500;
     color: var(--text-secondary);
@@ -92,10 +94,10 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 8px 16px;
+    padding: 6px 12px 6px 6px;
     background: var(--background-alt);
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: 999px;
     cursor: pointer;
     transition: all 0.2s;
 }
@@ -120,7 +122,7 @@
     font-size: 14px;
     font-weight: 600;
     color: var(--text-primary);
-    max-width: 150px;
+    max-width: 120px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -248,14 +250,15 @@
     background: var(--primary-dark);
 }
 
-@media (max-width: 1024px) {
-    .header-nav {
-        gap: 4px;
+/* Narrower screens: tighter links so they never wrap onto a second row */
+@media (max-width: 1280px) {
+    .nav-link {
+        padding: 8px 10px;
+        font-size: 13px;
     }
 
-    .nav-link {
-        padding: 8px 12px;
-        font-size: 13px;
+    .header-container {
+        gap: 16px;
     }
 
     .user-name {
@@ -263,14 +266,17 @@
     }
 }
 
-@media (max-width: 768px) {
+/* Below this the links move into the menu button instead of wrapping */
+@media (max-width: 1100px) {
     .mobile-menu-btn {
         display: block;
+        order: 3;
     }
 
     .header-nav {
-        position: fixed;
-        top: 80px;
+        /* Opens right under the header, whatever its height */
+        position: absolute;
+        top: 100%;
         left: 0;
         right: 0;
         background: var(--background);
@@ -317,6 +323,42 @@
     .auth-btn {
         padding: 8px 16px;
         font-size: 13px;
+    }
+}
+
+/* Phones: let the long company name wrap instead of pushing the page sideways */
+@media (max-width: 640px) {
+    .header-container {
+        padding: 0 14px;
+        gap: 10px;
+    }
+
+    .header-logo {
+        min-width: 0;
+        flex-shrink: 1;
+    }
+
+    .logo-text h1 {
+        white-space: normal;
+        font-size: 15px;
+        line-height: 1.25;
+    }
+
+    .logo-text p {
+        display: none;
+    }
+
+    .header-auth {
+        gap: 8px;
+    }
+
+    .user-menu-btn {
+        padding: 4px;
+        gap: 4px;
+    }
+
+    .user-menu-btn .chevron {
+        display: none;
     }
 }
 

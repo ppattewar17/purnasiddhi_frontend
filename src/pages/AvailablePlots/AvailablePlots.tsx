@@ -1,480 +1,516 @@
-import React, { useState, useEffect } from 'react';
-import { Search, MapPin, Home, Eye, X } from 'lucide-react';
-import { publicPlotsService } from '../../services/publicPlotsService';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import {
+    Search,
+    MapPin,
+    Eye,
+    X,
+    Building2,
+    ImageOff,
+    ChevronLeft,
+    ChevronRight,
+    LandPlot,
+    Layers,
+    Home as HomeIcon,
+    RotateCcw,
+    Info
+} from 'lucide-react';
+import {
+    publicPlotsService,
+    photoUrl,
+    PublicPlot,
+    PropertyCategory
+} from '../../services/publicPlotsService';
 import InterestButton from '../../components/InterestButton/InterestButton';
+import '../../styles/site.css';
+// Older shared styles: other pages still use some of these class names
 import './AvailablePlots.css';
+import './AvailablePlotsView.css';
 
-interface Plot {
-    _id: string;
-    caseId: string;
-    service: string;
-    subService: string;
-    visibility: string;
-    publicArea: string;
-    publicCity: string;
-    propertyType?: string;
-    plotSize?: string;
-    expectedPrice?: string;
-    description?: string;
-    roadAccess?: string;
-    hasDocuments?: boolean;
-    metadata?: any;
-}
+type CategoryFilter = 'ALL' | PropertyCategory;
+
+const parseCategoryParam = (value: string | null): CategoryFilter => {
+    const upper = (value || '').toUpperCase();
+    return upper === 'PLOT' || upper === 'FLAT' ? upper : 'ALL';
+};
+
+const placeOf = (p: PublicPlot) => [p.publicArea, p.publicCity].filter(Boolean).join(', ');
+const isFlat = (p: PublicPlot) => p.category === 'FLAT' || p.service === 'FLAT_SERVICES';
+const hasDetails = (p: PublicPlot) => p.visibility === 'MEDIUM' || p.visibility === 'HIGH';
+
+const formatServiceType = (type: string) =>
+    type
+        .split('_')
+        .map((word) => word.charAt(0) + word.slice(1).toLowerCase())
+        .join(' ');
+
+const formatPrice = (value?: string | number) => {
+    if (value === undefined || value === null || value === '') return null;
+    const num = Number(String(value).replace(/[^0-9.]/g, ''));
+    if (!Number.isFinite(num) || num <= 0 || /[a-z]/i.test(String(value))) return String(value);
+    if (num >= 10000000) return `₹${(num / 10000000).toFixed(2).replace(/\.?0+$/, '')} Cr`;
+    if (num >= 100000) return `₹${(num / 100000).toFixed(2).replace(/\.?0+$/, '')} L`;
+    return `₹${num.toLocaleString('en-IN')}`;
+};
+
+const PUNE_AREAS = [
+    'Akurdi', 'Alandi', 'Ambegaon', 'Aundh', 'Balaji Nagar', 'Balewadi', 'Baner', 'Bavdhan', 'Bharati Vidyapeeth',
+    'Bhosari', 'Bibwewadi', 'Camp', 'Chakan', 'Chinchwad', 'Deccan', 'Dehu Road', 'Dhankawadi', 'Dhanori', 'Dhayari',
+    'Fursungi', 'Gultekdi', 'Hadapsar', 'Hinjewadi', 'Kalyani Nagar', 'Karve Nagar', 'Kasarwadi', 'Kasba Peth',
+    'Katraj', 'Khadakwasla', 'Kharadi', 'Kondhwa', 'Koregaon Park', 'Kothrud', 'Kothrud Depot', 'Lavasa', 'Lohegaon',
+    'Lonavala', 'Maan', 'Magarpatta', 'Manjri', 'Market Yard', 'Model Colony', 'Mohammed Wadi', 'Moshi', 'Mulshi',
+    'NIBM', 'Nagar Road', 'Nanded', 'Narayan Peth', 'Narhe', 'Nigdi', 'Pashan', 'Paud Road', 'Phursungi', 'Pimple Saudagar',
+    'Pimpri', 'Pimpri Station', 'Pirangut', 'Pune Station', 'Pune University', 'Rahatani', 'Rasta Peth', 'Sadashiv Peth',
+    'Sahakarnagar', 'Salisbury Park', 'Sangvi', 'Shaniwar Peth', 'Shivajinagar', 'Sinhagad Road', 'Sopan Baug', 'Sus',
+    'Swargate', 'Talegaon', 'Talegaon Dabhade', 'Thergaon', 'Tingre Nagar', 'Undri', 'Vadgaon Budruk', 'Vadgaon Sheri',
+    'Viman Nagar', 'Vishal Nagar', 'Wagholi', 'Wakad', 'Wanowrie', 'Warje', 'Yerawada'
+];
+
+// Photo carousel for the flat detail popup
+const FlatGallery: React.FC<{ plot: PublicPlot }> = ({ plot }) => {
+    const { t } = useTranslation();
+    const photos = plot.photos || [];
+    const [index, setIndex] = useState(0);
+
+    useEffect(() => setIndex(0), [plot._id]);
+
+    if (photos.length === 0) {
+        return (
+            <div className="apx-gallery-empty">
+                <ImageOff size={28} />
+                <span>{hasDetails(plot) ? t('props.no_photos_flat', 'No photos uploaded for this flat') : t('props.photos_request', 'Photos are shared on request')}</span>
+            </div>
+        );
+    }
+
+    const go = (delta: number) => setIndex((i) => (i + delta + photos.length) % photos.length);
+
+    return (
+        <div className="apx-gallery">
+            <div className="apx-gallery-main">
+                <img src={photoUrl(photos[index])} alt={`${index + 1}`} />
+                {photos.length > 1 && (
+                    <>
+                        <button className="apx-gallery-nav prev" onClick={() => go(-1)} aria-label="Previous photo">
+                            <ChevronLeft size={20} />
+                        </button>
+                        <button className="apx-gallery-nav next" onClick={() => go(1)} aria-label="Next photo">
+                            <ChevronRight size={20} />
+                        </button>
+                        <span className="apx-gallery-count">{index + 1} / {photos.length}</span>
+                    </>
+                )}
+            </div>
+            {photos.length > 1 && (
+                <div className="apx-gallery-thumbs">
+                    {photos.map((photo, i) => (
+                        <button key={photo.filename} className={i === index ? 'active' : ''} onClick={() => setIndex(i)} aria-label={`Photo ${i + 1}`}>
+                            <img src={photoUrl(photo)} alt="" loading="lazy" />
+                        </button>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+};
+
+const Field: React.FC<{ label: string; value?: React.ReactNode }> = ({ label, value }) =>
+    value === undefined || value === null || value === '' ? null : (
+        <div className="apx-field">
+            <span>{label}</span>
+            <strong>{value}</strong>
+        </div>
+    );
 
 const AvailablePlots: React.FC = () => {
+    const { t } = useTranslation();
+    const [searchParams, setSearchParams] = useSearchParams();
     const [searchArea, setSearchArea] = useState('');
     const [searchCity, setSearchCity] = useState('');
-    const [plots, setPlots] = useState<Plot[]>([]);
+    const [category, setCategory] = useState<CategoryFilter>(() => parseCategoryParam(searchParams.get('type')));
+    const [plots, setPlots] = useState<PublicPlot[]>([]);
     const [loading, setLoading] = useState(false);
-    const [selectedPlot, setSelectedPlot] = useState<Plot | null>(null);
+    // What the results show: the latest listings, or a search
+    const [resultLabel, setResultLabel] = useState<'latest' | 'search'>('latest');
+    const [selectedPlot, setSelectedPlot] = useState<PublicPlot | null>(null);
     const [popularAreas, setPopularAreas] = useState<Array<{ area: string; city: string; count: number }>>([]);
     const [useCustomArea, setUseCustomArea] = useState(false);
 
-    // Pune area names
-    const puneAreas = [
-        'Kothrud',
-        'Hinjewadi',
-        'Wakad',
-        'Pimple Saudagar',
-        'Baner',
-        'Aundh',
-        'Viman Nagar',
-        'Koregaon Park',
-        'Kalyani Nagar',
-        'Hadapsar',
-        'Kharadi',
-        'Wagholi',
-        'Pune Station',
-        'Shivajinagar',
-        'Deccan',
-        'Camp',
-        'Pimpri',
-        'Chinchwad',
-        'Nigdi',
-        'Akurdi',
-        'Bhosari',
-        'Chakan',
-        'Talegaon',
-        'Lonavala',
-        'Pashan',
-        'Bavdhan',
-        'Sus',
-        'Warje',
-        'Karve Nagar',
-        'Dhayari',
-        'Sinhagad Road',
-        'Katraj',
-        'Kondhwa',
-        'Undri',
-        'Manjri',
-        'Fursungi',
-        'Magarpatta',
-        'Wanowrie',
-        'Salisbury Park',
-        'Yerawada',
-        'Dhanori',
-        'Lohegaon',
-        'Vadgaon Sheri',
-        'Nagar Road',
-        'Pimpri Station',
-        'Kasarwadi',
-        'Sangvi',
-        'Rahatani',
-        'Thergaon',
-        'Moshi',
-        'Alandi',
-        'Dehu Road',
-        'Talegaon Dabhade',
-        'Pirangut',
-        'Mulshi',
-        'Lavasa',
-        'Balewadi',
-        'Vishal Nagar',
-        'Paud Road',
-        'Khadakwasla',
-        'Bibwewadi',
-        'Dhankawadi',
-        'Narhe',
-        'Ambegaon',
-        'Pune University',
-        'Model Colony',
-        'Shaniwar Peth',
-        'Sadashiv Peth',
-        'Narayan Peth',
-        'Kasba Peth',
-        'Rasta Peth',
-        'Gultekdi',
-        'Sahakarnagar',
-        'Kothrud Depot',
-        'Market Yard',
-        'Swargate',
-        'Bharati Vidyapeeth',
-        'Dhankawadi',
-        'Balaji Nagar',
-        'Nanded',
-        'Tingre Nagar',
-        'NIBM',
-        'Mohammed Wadi',
-        'Maan',
-        'Phursungi',
-        'Sopan Baug',
-        'Vadgaon Budruk'
-    ].sort();
+    const categoryParam = category === 'ALL' ? undefined : category;
 
-    useEffect(() => {
-        fetchPopularAreas();
-    }, []);
-
-    const fetchPopularAreas = async () => {
-        try {
-            const response = await publicPlotsService.getPopularAreas();
-            if (response.success && response.data) {
-                setPopularAreas(response.data.areas || []);
-            }
-        } catch (error) {
-            console.error('Failed to fetch popular areas:', error);
-        }
+    const listingTitle = (p: PublicPlot) => {
+        if (isFlat(p)) return p.bhkType ? `${p.bhkType} ${t('props.flat', 'Flat')}` : t('props.flat', 'Flat');
+        if (p.subService === 'LEASE_PLOT') return t('props.plot_lease', 'Plot for lease');
+        return t('props.plot_sale', 'Plot for sale');
     };
 
-    const handleSearch = async () => {
-        if (!searchArea.trim()) {
-            alert('Please enter an area to search');
-            return;
-        }
+    // Furnishing is saved as the form's English label (e.g. Semi-Furnished)
+    const furnishingLabel = (value: string) => {
+        const key = value.toLowerCase().replace(/[^a-z]/g, '');
+        if (key === 'unfurnished') return t('props.unfurnished', 'Unfurnished');
+        if (key === 'semifurnished') return t('props.semi_furnished', 'Semi-furnished');
+        if (key === 'fullyfurnished' || key === 'furnished') return t('props.fully_furnished', 'Fully furnished');
+        return formatServiceType(value);
+    };
 
+    const kindLabel = (p: PublicPlot) =>
+        isFlat(p)
+            ? p.listingType === 'RENT' ? t('props.flat_rent', 'Flat · For rent') : t('props.flat_sale', 'Flat · For sale')
+            : t('props.plot', 'Plot');
+
+    useEffect(() => {
+        let cancelled = false;
+        publicPlotsService
+            .getPopularAreas(categoryParam)
+            .then((response) => {
+                if (!cancelled && response.success && response.data) setPopularAreas(response.data.areas || []);
+            })
+            .catch((error) => console.error('Failed to fetch popular areas:', error));
+        return () => {
+            cancelled = true;
+        };
+    }, [categoryParam]);
+
+    // Returning from sign-in (/available-properties?plot=<id>) reopens that listing
+    useEffect(() => {
+        const plotParam = searchParams.get('plot');
+        if (!plotParam) return;
+        publicPlotsService
+            .getPlotDetails(plotParam)
+            .then((response) => {
+                if (response.success && response.data) setSelectedPlot(response.data.plot);
+            })
+            .catch(() => undefined);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    const runSearch = useCallback(async (area: string, city: string, cat: CategoryFilter) => {
         setLoading(true);
         try {
             const response = await publicPlotsService.searchPlots({
-                area: searchArea,
-                city: searchCity
+                area: area.trim() || undefined,
+                city: city.trim() || undefined,
+                category: cat === 'ALL' ? undefined : cat
             });
-            if (response.success && response.data) {
-                setPlots(response.data.plots || []);
-            }
+            if (response.success && response.data) setPlots(response.data.plots || []);
+            setResultLabel(area.trim() || city.trim() ? 'search' : 'latest');
         } catch (error) {
             console.error('Search failed:', error);
-            alert('Failed to search plots. Please try again.');
+            setPlots([]);
         } finally {
             setLoading(false);
         }
+    }, []);
+
+    // Show the latest listings straight away
+    useEffect(() => {
+        runSearch('', '', category);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    const handleSearch = () => runSearch(searchArea, searchCity, category);
+
+    const handleCategoryChange = (next: CategoryFilter) => {
+        setCategory(next);
+        const params = new URLSearchParams(searchParams);
+        if (next === 'ALL') params.delete('type');
+        else params.set('type', next.toLowerCase());
+        setSearchParams(params, { replace: true });
+        runSearch(searchArea, searchCity, next);
     };
 
-    const getVisibilityBadgeColor = (visibility: string) => {
-        switch (visibility) {
-            case 'LOW':
-                return '#ff9800';
-            case 'MEDIUM':
-                return '#2196f3';
-            case 'HIGH':
-                return '#4caf50';
-            default:
-                return '#757575';
+    const pickArea = (area: string, city: string) => {
+        setUseCustomArea(!PUNE_AREAS.includes(area));
+        setSearchArea(area);
+        setSearchCity(city);
+        runSearch(area, city, category);
+    };
+
+    const clearSearch = () => {
+        setSearchArea('');
+        setSearchCity('');
+        runSearch('', '', category);
+    };
+
+    const closeDetails = () => {
+        setSelectedPlot(null);
+        if (searchParams.has('plot')) {
+            const params = new URLSearchParams(searchParams);
+            params.delete('plot');
+            setSearchParams(params, { replace: true });
         }
     };
 
-    const formatServiceType = (type: string) => {
-        return type.split('_').map(word =>
-            word.charAt(0) + word.slice(1).toLowerCase()
-        ).join(' ');
-    };
+    const tabs: { id: CategoryFilter; label: string; icon: React.ElementType }[] = [
+        { id: 'ALL', label: t('props.tab_all', 'All'), icon: Layers },
+        { id: 'PLOT', label: t('props.tab_plots', 'Plots'), icon: LandPlot },
+        { id: 'FLAT', label: t('props.tab_flats', 'Flats'), icon: Building2 }
+    ];
+
+    const heading =
+        resultLabel === 'latest'
+            ? t('props.latest', 'Latest properties')
+            : t('props.found', '{{count}} found', { count: plots.length });
 
     return (
-        <div className="available-plots-page">
-            <div className="available-plots-container">
-                <div className="page-header">
-                    <h1>Search Available Plots</h1>
-                    <p>Find approved properties in your desired area</p>
+        <div className="site apx">
+            <section className="site-hero has-overlap">
+                <div className="site-hero-inner">
+                    <span className="site-eyebrow">
+                        <HomeIcon size={16} />
+                        {t('props.eyebrow', 'Checked by our team before listing')}
+                    </span>
+                    <h1>{t('props.title', 'Available properties')}</h1>
+                    <p className="site-hero-sub">{t('props.sub', 'Approved plots and flats for sale and rent. Search by area or browse the latest listings.')}</p>
                 </div>
+            </section>
 
-                {/* Search Section */}
-                <div className="search-section">
-                    <div className="search-inputs">
-                        <div className="search-input-group" style={{ position: 'relative' }}>
-                            <MapPin size={20} className="input-icon" />
+            {/* Search card */}
+            <div className="site-overlap">
+                <div className="apx-search">
+                    <div className="apx-tabs" role="tablist">
+                        {tabs.map(({ id, label, icon: Icon }) => (
+                            <button key={id} role="tab" aria-selected={category === id} className={`apx-tab${category === id ? ' active' : ''}`} onClick={() => handleCategoryChange(id)}>
+                                <Icon size={16} /> {label}
+                            </button>
+                        ))}
+                    </div>
+                    <div className="apx-search-row">
+                        <div className="apx-input">
+                            <MapPin size={18} />
                             {useCustomArea ? (
                                 <input
                                     type="text"
-                                    placeholder="Enter area (e.g., Katraj, Kothrud)"
+                                    placeholder={t('props.area_ph', 'Type an area, e.g. Katraj')}
                                     value={searchArea}
                                     onChange={(e) => setSearchArea(e.target.value)}
-                                    onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+                                    onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+                                    aria-label={t('props.area', 'Area')}
                                 />
                             ) : (
-                                <select
-                                    value={searchArea}
-                                    onChange={(e) => setSearchArea(e.target.value)}
-                                    style={{
-                                        width: '100%',
-                                        padding: '12px 12px 12px 45px',
-                                        border: '1px solid #e0e0e0',
-                                        borderRadius: '8px',
-                                        fontSize: '14px',
-                                        outline: 'none',
-                                        transition: 'border-color 0.3s ease',
-                                        appearance: 'none',
-                                        background: 'white url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3e%3cpolyline points=\'6 9 12 15 18 9\'%3e%3c/polyline%3e%3c/svg%3e") no-repeat',
-                                        backgroundPosition: 'right 12px center',
-                                        backgroundSize: '20px',
-                                        cursor: 'pointer'
-                                    }}
-                                    onFocus={(e) => e.target.style.borderColor = '#2563eb'}
-                                    onBlur={(e) => e.target.style.borderColor = '#e0e0e0'}
-                                >
-                                    <option value="">Select Pune Area</option>
-                                    {puneAreas.map((area, index) => (
-                                        <option key={index} value={area}>{area}</option>
+                                <select value={searchArea} onChange={(e) => setSearchArea(e.target.value)} aria-label={t('props.area', 'Area')}>
+                                    <option value="">{t('props.any_area', 'Any area in Pune')}</option>
+                                    {PUNE_AREAS.map((area) => (
+                                        <option key={area} value={area}>{area}</option>
                                     ))}
                                 </select>
                             )}
-                            <label
-                                style={{
-                                    position: 'absolute',
-                                    top: '-10px',
-                                    right: '10px',
-                                    background: 'white',
-                                    padding: '0 5px',
-                                    fontSize: '11px',
-                                    color: '#666',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '5px',
-                                    cursor: 'pointer',
-                                    userSelect: 'none',
-                                    zIndex: 1
-                                }}
-                            >
-                                <input
-                                    type="checkbox"
-                                    checked={useCustomArea}
-                                    onChange={(e) => {
-                                        setUseCustomArea(e.target.checked);
-                                        setSearchArea('');
-                                    }}
-                                    style={{ cursor: 'pointer' }}
-                                />
-                                <span>Custom area</span>
-                            </label>
                         </div>
-                        <div className="search-input-group">
-                            <Home size={20} className="input-icon" />
+                        <div className="apx-input">
+                            <HomeIcon size={18} />
                             <input
                                 type="text"
-                                placeholder="City (optional)"
+                                placeholder={t('props.city_ph', 'City (optional)')}
                                 value={searchCity}
                                 onChange={(e) => setSearchCity(e.target.value)}
-                                onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+                                onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+                                aria-label={t('props.city', 'City')}
                             />
                         </div>
-                        <button
-                            className="search-btn"
-                            onClick={handleSearch}
-                            disabled={loading}
-                        >
-                            <Search size={20} />
-                            {loading ? 'Searching...' : 'Search'}
+                        <button className="site-btn site-btn-primary apx-search-btn" onClick={handleSearch} disabled={loading}>
+                            <Search size={18} />
+                            {loading ? t('props.searching', 'Searching...') : t('props.search', 'Search')}
                         </button>
                     </div>
+                    <label className="apx-custom">
+                        <input
+                            type="checkbox"
+                            checked={useCustomArea}
+                            onChange={(e) => {
+                                setUseCustomArea(e.target.checked);
+                                setSearchArea('');
+                            }}
+                        />
+                        {t('props.custom_area', 'My area is not in the list')}
+                    </label>
                 </div>
+            </div>
 
-                {/* Popular Areas */}
-                {popularAreas.length > 0 && plots.length === 0 && (
-                    <div className="popular-areas-section">
-                        <h3>Popular Areas</h3>
-                        <div className="popular-areas-grid">
-                            {popularAreas.map((area, index) => (
-                                <div
-                                    key={index}
-                                    className="popular-area-card"
-                                    onClick={() => {
-                                        setSearchArea(area.area);
-                                        setSearchCity(area.city);
-                                    }}
-                                >
-                                    <MapPin size={24} />
-                                    <div>
-                                        <h4>{area.area}</h4>
-                                        <p>{area.city}</p>
-                                        <span className="plot-count">{area.count} plots</span>
-                                    </div>
-                                </div>
+            <section className="site-section apx-body">
+                <div className="site-container">
+                    {popularAreas.length > 0 && (
+                        <div className="apx-popular">
+                            <span className="apx-popular-label">{t('props.popular', 'Popular areas')}:</span>
+                            {popularAreas.map((area) => (
+                                <button key={`${area.area}-${area.city}`} className={`apx-area${searchArea === area.area ? ' active' : ''}`} onClick={() => pickArea(area.area, area.city)}>
+                                    <MapPin size={14} /> {area.area}
+                                    <span>{area.count}</span>
+                                </button>
                             ))}
                         </div>
-                    </div>
-                )}
+                    )}
 
-                {/* Search Results */}
-                {plots.length > 0 && (
-                    <div className="plots-results">
-                        <h3>Found {plots.length} plot{plots.length !== 1 ? 's' : ''}</h3>
-                        <div className="plots-grid">
-                            {plots.map((plot) => (
-                                <div key={plot.caseId} className="plot-card">
-                                    <div className="plot-header">
-                                        <div className="plot-id">{plot.caseId}</div>
-                                        <div
-                                            className="visibility-badge"
-                                            style={{ background: getVisibilityBadgeColor(plot.visibility) }}
-                                        >
-                                            {plot.visibility}
-                                        </div>
-                                    </div>
-
-                                    <h4 className="plot-type">{formatServiceType(plot.subService)}</h4>
-
-                                    <div className="plot-location">
-                                        <MapPin size={16} />
-                                        <span>{plot.publicArea}, {plot.publicCity}</span>
-                                    </div>
-
-                                    {/* MEDIUM and HIGH visibility */}
-                                    {(plot.visibility === 'MEDIUM' || plot.visibility === 'HIGH') && (
-                                        <div className="plot-details">
-                                            {plot.propertyType && (
-                                                <div className="detail-item">
-                                                    <strong>Type:</strong> {plot.propertyType}
-                                                </div>
-                                            )}
-                                            {plot.plotSize && (
-                                                <div className="detail-item">
-                                                    <strong>Size:</strong> {plot.plotSize}
-                                                </div>
-                                            )}
-                                            {plot.description && (
-                                                <div className="detail-item">
-                                                    <strong>Description:</strong> {plot.description}
-                                                </div>
-                                            )}
-                                        </div>
-                                    )}
-
-                                    {/* HIGH visibility only */}
-                                    {plot.visibility === 'HIGH' && (
-                                        <div className="plot-extended-details">
-                                            {plot.expectedPrice && (
-                                                <div className="detail-item price">
-                                                    <strong>Price Range:</strong> {plot.expectedPrice}
-                                                </div>
-                                            )}
-                                            {plot.roadAccess && (
-                                                <div className="detail-item">
-                                                    <strong>Road Access:</strong> {plot.roadAccess}
-                                                </div>
-                                            )}
-                                            {plot.hasDocuments !== undefined && (
-                                                <div className="detail-item">
-                                                    <strong>Documents:</strong> {plot.hasDocuments ? 'Available' : 'Not Available'}
-                                                </div>
-                                            )}
-                                        </div>
-                                    )}
-
-                                    <button
-                                        className="view-details-btn"
-                                        onClick={() => setSelectedPlot(plot)}
-                                    >
-                                        <Eye size={16} />
-                                        View Details
-                                    </button>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                )}
-
-                {/* Empty State */}
-                {!loading && searchArea && plots.length === 0 && (
-                    <div className="empty-state">
-                        <Search size={64} />
-                        <h3>No plots found</h3>
-                        <p>Try searching in a different area or check back later</p>
-                    </div>
-                )}
-
-                {/* Plot Detail Modal */}
-                {selectedPlot && (
-                    <div className="modal-overlay" onClick={() => setSelectedPlot(null)}>
-                        <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-                            <button className="modal-close" onClick={() => setSelectedPlot(null)}>
-                                <X size={24} />
+                    <div className="apx-results-head">
+                        <h2>{heading}</h2>
+                        {resultLabel === 'search' && (
+                            <button className="apx-clear" onClick={clearSearch}>
+                                <RotateCcw size={15} /> {t('props.show_all', 'Show all')}
                             </button>
+                        )}
+                    </div>
 
-                            <h2>Plot Details</h2>
-                            <div className="modal-body">
-                                <div className="modal-field">
-                                    <strong>Case ID:</strong> {selectedPlot.caseId}
-                                </div>
-                                <div className="modal-field">
-                                    <strong>Location:</strong> {selectedPlot.publicArea}, {selectedPlot.publicCity}
-                                </div>
-                                <div className="modal-field">
-                                    <strong>Service Type:</strong> {formatServiceType(selectedPlot.subService)}
-                                </div>
-                                <div className="modal-field">
-                                    <strong>Visibility Level:</strong>
-                                    <span className="visibility-badge-inline" style={{ background: getVisibilityBadgeColor(selectedPlot.visibility) }}>
-                                        {selectedPlot.visibility}
-                                    </span>
-                                </div>
+                    {loading && plots.length === 0 ? (
+                        <div className="apx-grid">
+                            {[0, 1, 2].map((i) => <div key={i} className="apx-skeleton" />)}
+                        </div>
+                    ) : plots.length > 0 ? (
+                        <div className={`apx-grid${loading ? ' is-loading' : ''}`}>
+                            {plots.map((plot) => {
+                                const flat = isFlat(plot);
+                                const cover = flat && plot.photos && plot.photos.length > 0 ? plot.photos[0] : null;
+                                const price = flat ? formatPrice(plot.price) : plot.expectedPrice;
+                                return (
+                                    <article key={plot._id} className="apx-card" onClick={() => setSelectedPlot(plot)}>
+                                        <div className={`apx-cover ${flat ? 'flat' : 'plot'}`}>
+                                            {cover ? (
+                                                <img src={photoUrl(cover)} alt={listingTitle(plot)} loading="lazy" />
+                                            ) : (
+                                                <div className="apx-cover-empty">
+                                                    {flat ? <Building2 size={34} /> : <LandPlot size={34} />}
+                                                    {flat && <span>{hasDetails(plot) ? t('props.no_photos', 'No photos yet') : t('props.photos_on_request', 'Photos on request')}</span>}
+                                                </div>
+                                            )}
+                                            <span className={`apx-kind ${flat ? 'flat' : 'plot'}`}>{kindLabel(plot)}</span>
+                                            {plot.photos && plot.photos.length > 1 && <span className="apx-photos">📷 {plot.photos.length}</span>}
+                                        </div>
+                                        <div className="apx-card-body">
+                                            <h3>{listingTitle(plot)}</h3>
+                                            <p className="apx-loc"><MapPin size={15} /> {placeOf(plot)}</p>
 
-                                {(selectedPlot.visibility === 'MEDIUM' || selectedPlot.visibility === 'HIGH') && (
+                                            {hasDetails(plot) && (
+                                                <div className="apx-specs">
+                                                    {flat ? (
+                                                        <>
+                                                            {plot.carpetArea && <span>{plot.carpetArea} sq.ft</span>}
+                                                            {plot.floor && <span>{t('props.floor', 'Floor')} {plot.floor}{plot.totalFloors ? `/${plot.totalFloors}` : ''}</span>}
+                                                            {plot.furnishingStatus && <span>{furnishingLabel(plot.furnishingStatus)}</span>}
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            {plot.plotSize && <span>{plot.plotSize}</span>}
+                                                            {plot.propertyType && <span>{formatServiceType(plot.propertyType)}</span>}
+                                                        </>
+                                                    )}
+                                                </div>
+                                            )}
+
+                                            {!hasDetails(plot) && plot.description && <p className="apx-desc">{plot.description}</p>}
+
+                                            <div className="apx-card-foot">
+                                                {plot.visibility === 'HIGH' && price ? (
+                                                    <span className="apx-price">
+                                                        {price}
+                                                        {flat && plot.listingType === 'RENT' ? <small> {t('props.per_month', '/ month')}</small> : null}
+                                                    </span>
+                                                ) : (
+                                                    <span className="apx-price muted">{t('props.price_request', 'Price on request')}</span>
+                                                )}
+                                                <span className="apx-view"><Eye size={15} /> {t('props.details', 'Details')}</span>
+                                            </div>
+                                        </div>
+                                    </article>
+                                );
+                            })}
+                        </div>
+                    ) : (
+                        <div className="apx-empty">
+                            <Search size={40} />
+                            <h3>{t('props.none', 'No properties found')}</h3>
+                            <p>{t('props.none_text', 'Try another area, change the property type, or check back soon.')}</p>
+                            {resultLabel === 'search' && (
+                                <button className="site-btn site-btn-outline" onClick={clearSearch}>
+                                    <RotateCcw size={16} /> {t('props.show_all', 'Show all')}
+                                </button>
+                            )}
+                        </div>
+                    )}
+                </div>
+            </section>
+
+            {/* Detail popup */}
+            {selectedPlot && (
+                <div className="apx-overlay" onClick={closeDetails}>
+                    <div className="apx-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+                        <div className="apx-modal-head">
+                            <div>
+                                <span className={`apx-kind inline ${isFlat(selectedPlot) ? 'flat' : 'plot'}`}>{kindLabel(selectedPlot)}</span>
+                                <h2>{listingTitle(selectedPlot)}</h2>
+                                <p className="apx-loc"><MapPin size={15} /> {placeOf(selectedPlot)}</p>
+                            </div>
+                            <button className="apx-close" onClick={closeDetails} aria-label={t('props.close', 'Close')}>
+                                <X size={20} />
+                            </button>
+                        </div>
+
+                        <div className="apx-modal-body">
+                            {isFlat(selectedPlot) && <FlatGallery plot={selectedPlot} />}
+
+                            <div className="apx-fields">
+                                <Field label={t('props.ref', 'Reference')} value={selectedPlot.caseId} />
+
+                                {hasDetails(selectedPlot) && !isFlat(selectedPlot) && (
                                     <>
-                                        {selectedPlot.propertyType && (
-                                            <div className="modal-field">
-                                                <strong>Property Type:</strong> {selectedPlot.propertyType}
-                                            </div>
-                                        )}
-                                        {selectedPlot.plotSize && (
-                                            <div className="modal-field">
-                                                <strong>Plot Size:</strong> {selectedPlot.plotSize}
-                                            </div>
-                                        )}
-                                        {selectedPlot.description && (
-                                            <div className="modal-field">
-                                                <strong>Description:</strong> {selectedPlot.description}
-                                            </div>
-                                        )}
+                                        <Field label={t('props.type', 'Property type')} value={selectedPlot.propertyType && formatServiceType(selectedPlot.propertyType)} />
+                                        <Field label={t('props.size', 'Plot size')} value={selectedPlot.plotSize} />
                                     </>
                                 )}
 
-                                {selectedPlot.visibility === 'HIGH' && (
+                                {hasDetails(selectedPlot) && isFlat(selectedPlot) && (
                                     <>
-                                        {selectedPlot.expectedPrice && (
-                                            <div className="modal-field">
-                                                <strong>Expected Price:</strong> {selectedPlot.expectedPrice}
-                                            </div>
-                                        )}
-                                        {selectedPlot.roadAccess && (
-                                            <div className="modal-field">
-                                                <strong>Road Access:</strong> {selectedPlot.roadAccess}
-                                            </div>
-                                        )}
+                                        <Field label={t('props.f_title', 'Title')} value={selectedPlot.title} />
+                                        <Field label={t('props.carpet', 'Carpet area')} value={selectedPlot.carpetArea && `${selectedPlot.carpetArea} sq.ft`} />
+                                        <Field label={t('props.builtup', 'Built-up area')} value={selectedPlot.builtUpArea && `${selectedPlot.builtUpArea} sq.ft`} />
+                                        <Field label={t('props.floor', 'Floor')} value={selectedPlot.floor && `${selectedPlot.floor}${selectedPlot.totalFloors ? ` / ${selectedPlot.totalFloors}` : ''}`} />
+                                        <Field label={t('props.furnishing', 'Furnishing')} value={selectedPlot.furnishingStatus && furnishingLabel(selectedPlot.furnishingStatus)} />
+                                        <Field label={t('props.age', 'Property age')} value={selectedPlot.propertyAge} />
+                                        <Field label={t('props.parking', 'Parking')} value={selectedPlot.parkingSpaces} />
+                                    </>
+                                )}
+
+                                {selectedPlot.visibility === 'HIGH' && !isFlat(selectedPlot) && (
+                                    <>
+                                        <Field label={t('props.expected_price', 'Expected price')} value={selectedPlot.expectedPrice} />
+                                        <Field label={t('props.road', 'Road access')} value={selectedPlot.roadAccess} />
                                         {selectedPlot.hasDocuments !== undefined && (
-                                            <div className="modal-field">
-                                                <strong>Documents:</strong> {selectedPlot.hasDocuments ? 'Available' : 'Not Available'}
-                                            </div>
+                                            <Field label={t('props.documents', 'Documents')} value={selectedPlot.hasDocuments ? t('props.available', 'Available') : t('props.not_available', 'Not available')} />
                                         )}
                                     </>
                                 )}
 
-                                <div className="modal-info">
-                                    <p><strong>Note:</strong> For complete details and to schedule a visit, please contact our support team.</p>
-                                </div>
+                                {selectedPlot.visibility === 'HIGH' && isFlat(selectedPlot) && (
+                                    <>
+                                        <Field
+                                            label={selectedPlot.listingType === 'RENT' ? t('props.monthly_rent', 'Monthly rent') : t('props.asking_price', 'Asking price')}
+                                            value={formatPrice(selectedPlot.price) && `${formatPrice(selectedPlot.price)}${selectedPlot.listingType === 'RENT' ? ` ${t('props.per_month', '/ month')}` : ''}`}
+                                        />
+                                        <Field label={t('props.deposit', 'Security deposit')} value={formatPrice(selectedPlot.securityDeposit)} />
+                                        <Field label={t('props.maintenance', 'Maintenance')} value={formatPrice(selectedPlot.maintenanceCharges)} />
+                                        <Field label={t('props.available_from', 'Available from')} value={selectedPlot.availableFrom} />
+                                        <Field label={t('props.possession', 'Possession')} value={selectedPlot.possessionStatus && formatServiceType(selectedPlot.possessionStatus)} />
+                                    </>
+                                )}
+                            </div>
 
-                                {/* Interest Button - Prominent Display */}
-                                <div style={{
-                                    marginTop: '24px',
-                                    paddingTop: '20px',
-                                    borderTop: '1px solid #e0e0e0',
-                                    display: 'flex',
-                                    justifyContent: 'center'
-                                }}>
-                                    <InterestButton plotId={selectedPlot._id} plotDetails={selectedPlot} />
+                            {selectedPlot.description && (
+                                <div className="apx-about">
+                                    <h4>{t('props.about', 'About this property')}</h4>
+                                    <p>{selectedPlot.description}</p>
                                 </div>
+                            )}
+
+                            <div className="apx-note">
+                                <Info size={18} />
+                                <span>{t('props.note', 'For full details or to plan a visit, show your interest and our team will contact you.')}</span>
+                            </div>
+
+                            <div className="apx-interest">
+                                <InterestButton plotId={selectedPlot._id} plotDetails={selectedPlot} />
                             </div>
                         </div>
                     </div>
-                )}
-            </div>
+                </div>
+            )}
         </div>
     );
 };

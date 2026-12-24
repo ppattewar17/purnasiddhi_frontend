@@ -138,7 +138,7 @@ const CompanyPartnershipFormWorking: React.FC = () => {
                     hasZoneCertificate: formData.hasZoneCertificate,
                     hasSurveyMap: formData.hasSurveyMap
                 },
-                saleTerms: formData.partnershipType === 'SALE' ? {
+                saleTerms: formData.partnershipType === 'SALE' || formData.partnershipType === 'SOLE_SELLING' ? {
                     expectedPrice: formData.expectedPrice ? parseFloat(formData.expectedPrice) : undefined,
                     negotiable: true
                 } : undefined,
@@ -148,10 +148,10 @@ const CompanyPartnershipFormWorking: React.FC = () => {
                 financial: {
                     investmentRequired: formData.investmentRequired ? parseFloat(formData.investmentRequired) : undefined
                 },
-                projectTimeline: {
-                    proposedStartDate: new Date()
-                },
-                remarks: formData.additionalInfo
+                projectTimeline: formData.projectTimeline ? {
+                    expectedDuration: formData.projectTimeline
+                } : undefined,
+                additionalInfo: formData.additionalInfo
             };
 
             await companyPartnershipService.createRequest(requestData);

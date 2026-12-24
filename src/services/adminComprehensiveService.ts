@@ -167,6 +167,13 @@ export const legalAssistanceAdminService = {
             headers: { Authorization: `Bearer ${token}` }
         };
         return await axios.patch(`${API_URL}/admin/legal-assistance/${id}/approval`, payload, config);
+    },
+
+    updateStatus: async (token: string, id: string, payload: { status: string; remarks?: string; estimatedCompletionDate?: string }) => {
+        const config = {
+            headers: { Authorization: `Bearer ${token}` }
+        };
+        return await axios.patch(`${API_URL}/admin/legal-assistance/${id}/status`, payload, config);
     }
 };
 // Agent Partner Admin Services
@@ -287,5 +294,29 @@ export const companyPartnershipAdminService = {
             headers: { Authorization: `Bearer ${token}` }
         };
         return await axios.patch(`${API_URL}/company-partnership/admin/${id}/approval`, payload, config);
+    },
+
+    updateStatus: async (token: string, id: string, payload: { status: string; adminNotes?: string }) => {
+        const config = {
+            headers: { Authorization: `Bearer ${token}` }
+        };
+        return await axios.patch(`${API_URL}/company-partnership/admin/${id}/status`, payload, config);
+    }
+};
+
+// Property Verification Admin Services
+export const verificationAdminService = {
+    getAllCases: async (token: string) => {
+        const config = {
+            headers: { Authorization: `Bearer ${token}` }
+        };
+        return await axios.get(`${API_URL}/admin/verification/cases?limit=500`, config);
+    },
+
+    updateStatus: async (token: string, id: string, payload: { status: string; remarks?: string; rejectionReason?: string }) => {
+        const config = {
+            headers: { Authorization: `Bearer ${token}` }
+        };
+        return await axios.patch(`${API_URL}/admin/verification/cases/${id}/status`, payload, config);
     }
 };

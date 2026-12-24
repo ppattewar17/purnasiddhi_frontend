@@ -180,7 +180,7 @@ const CustomerDashboard: React.FC = () => {
 
     const quickActions = [
         { icon: <Home size={24} />, label: t('nav.services'), path: '/services' },
-        { icon: <Search size={24} />, label: t('plot.buy_plot'), path: '/available-plots' },
+        { icon: <Search size={24} />, label: t('plot.buy_plot'), path: '/available-properties' },
         { icon: <FileText size={24} />, label: t('services.plot_services'), path: '/plot-services' },
         { icon: <CheckCircle size={24} />, label: t('services.verification'), path: '/verification/cases' },
         { icon: <User size={24} />, label: t('nav.profile'), path: '/profile' },

@@ -37,7 +37,6 @@ interface LeadData {
   nextFollowUpDate?: string;
   notes?: any[];
   meetings?: any[];
-  followUpTickets?: any[];
   activities?: any[];
 }
 
@@ -323,10 +322,6 @@ const LeadDetails: React.FC = () => {
                     <div className="stat-box">
                       <span className="stat-label">Meetings</span>
                       <span className="stat-value">{lead.meetings?.length || 0}</span>
-                    </div>
-                    <div className="stat-box">
-                      <span className="stat-label">Follow-ups</span>
-                      <span className="stat-value">{lead.followUpTickets?.length || 0}</span>
                     </div>
                   </div>
                   <div className="overview-info">

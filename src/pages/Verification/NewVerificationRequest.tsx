@@ -85,7 +85,8 @@ const NewVerificationRequest: React.FC = () => {
 
             if (response.success && response.data?.case) {
                 alert(`Verification request created successfully! Case ID: ${response.data.case.caseId}`);
-                navigate(`/verification/cases/${response.data.case._id}`);
+                // There is no single-case page; send the customer to their list of requests
+                navigate('/verification/cases');
             }
         } catch (error: any) {
             console.error('Create verification error:', error);

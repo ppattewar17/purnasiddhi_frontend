@@ -16,7 +16,7 @@ const Header: React.FC = () => {
 
     const navItems = [
         { label: t('nav.home'), path: '/home' },
-        { label: 'Available Plots', path: '/available-plots' },
+        { label: t('nav.available_properties', 'Available Properties'), path: '/available-properties' },
         { label: t('nav.services'), path: '/services' },
         { label: t('nav.about'), path: '/about' },
         { label: t('nav.contact'), path: '/contact' }
@@ -72,7 +72,7 @@ const Header: React.FC = () => {
                                 <div className="user-avatar">
                                     <User size={20} />
                                 </div>
-                                <span className="user-name">{user?.fullName}</span>
+                                <span className="user-name" title={user?.fullName}>{user?.fullName?.split(' ')[0]}</span>
                                 <ChevronDown size={16} className={`chevron ${userMenuOpen ? 'open' : ''}`} />
                             </button>
 

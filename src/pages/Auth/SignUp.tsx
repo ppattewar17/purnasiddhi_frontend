@@ -1,10 +1,39 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Loader2, UserPlus, Users, Award, HeartHandshake } from 'lucide-react';
+import {
+    AlertCircle,
+    ArrowRight,
+    BellRing,
+    ClipboardList,
+    Eye,
+    EyeOff,
+    HeartHandshake,
+    Loader2,
+    Lock,
+    Mail,
+    MessageCircle,
+    Phone,
+    Search,
+    ShieldCheck,
+    User,
+    UserPlus
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
 import { authService } from '../../services/authService';
+import AuthLayout from '../../components/AuthLayout/AuthLayout';
+// Older shared styles: other pages still use some of these class names
 import './Auth.css';
+
+// 0 = empty, 1 = weak, 2 = fair, 3 = strong
+const passwordLevel = (value: string) => {
+    if (!value) return 0;
+    let score = 0;
+    if (value.length >= 6) score++;
+    if (/[A-Za-z]/.test(value) && /\d/.test(value)) score++;
+    if (value.length >= 10 || /[^A-Za-z0-9]/.test(value)) score++;
+    return Math.max(1, score);
+};
 
 const SignUp: React.FC = () => {
     const navigate = useNavigate();
@@ -27,10 +56,10 @@ const SignUp: React.FC = () => {
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;
-        setFormData(prev => ({ ...prev, [name]: value }));
+        setFormData((prev) => ({ ...prev, [name]: value }));
 
         if (errors[name]) {
-            setErrors(prev => ({ ...prev, [name]: '' }));
+            setErrors((prev) => ({ ...prev, [name]: '' }));
         }
         setServerError('');
     };
@@ -61,11 +90,11 @@ const SignUp: React.FC = () => {
         } else if (formData.password.length < 6) {
             newErrors.password = t('validation.password_min_length');
         } else if (!/^(?=.*[A-Za-z])(?=.*\d)/.test(formData.password)) {
-            newErrors.password = t('validation.password_min_length');
+            newErrors.password = t('auth_page.password_rule', 'Use at least 6 characters, with a letter and a number.');
         }
 
         if (!formData.confirmPassword) {
-            newErrors.confirmPassword = t('auth.confirm_password');
+            newErrors.confirmPassword = t('auth_page.confirm_required', 'Please type your password again.');
         } else if (formData.password !== formData.confirmPassword) {
             newErrors.confirmPassword = t('validation.password_mismatch');
         }
@@ -101,182 +130,203 @@ const SignUp: React.FC = () => {
             } else if (error.error) {
                 setServerError(error.error);
             } else {
-                setServerError('Failed to create account. Please try again.');
+                setServerError(t('auth_page.signup_failed', 'Could not create your account. Please try again.'));
             }
         } finally {
             setLoading(false);
         }
     };
 
+    const level = passwordLevel(formData.password);
+    const levelLabel = [
+        '',
+        t('auth_page.pw_weak', 'Weak'),
+        t('auth_page.pw_fair', 'Fair'),
+        t('auth_page.pw_strong', 'Strong')
+    ][level];
+    const passwordsMatch = formData.confirmPassword !== '' && formData.confirmPassword === formData.password;
+
+    const fieldClass = (name: string) => `au-field${errors[name] ? ' has-error' : ''}`;
+
     return (
-        <div className="auth-page">
-            <div className="auth-container">
-                {/* Left Side - Branding & Features */}
-                <div className="auth-left">
-                    <div className="auth-illustration">
-                        <div className="auth-illustration-circle">
-                            <div className="auth-illustration-icon">🚀</div>
-                        </div>
+        <AuthLayout
+            wide
+            headline={t('auth_page.signup_headline', 'Start your property journey today.')}
+            sub={t('auth_page.signup_sub', 'One account for every service: buying, selling, verification, legal help and more.')}
+            features={[
+                { icon: ClipboardList, title: t('auth_page.sf_track', 'Track every request'), text: t('auth_page.sf_track_text', 'See the status of each request from your dashboard.') },
+                { icon: BellRing, title: t('auth_page.sf_updates', 'Updates from our team'), text: t('auth_page.sf_updates_text', 'Know as soon as your request moves forward.') },
+                { icon: HeartHandshake, title: t('auth_page.sf_support', 'A team that calls back'), text: t('auth_page.sf_support_text', 'Real people help you at every step.') }
+            ]}
+            chips={[
+                { icon: Search, label: t('auth_page.chip_search', 'Property search started') },
+                { icon: ShieldCheck, label: t('auth_page.chip_docs', 'Documents verified') },
+                { icon: MessageCircle, label: t('auth_page.chip_call', 'Team will call you') }
+            ]}
+        >
+            <div className="au-head">
+                <h2>{t('auth.create_account')}</h2>
+                <p>{t('auth_page.signup_text', 'It takes less than a minute.')}</p>
+            </div>
+
+            {serverError && (
+                <div className="au-alert" role="alert">
+                    <AlertCircle size={18} />
+                    <span>{serverError}</span>
+                </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="au-form" noValidate>
+                <div className={fieldClass('fullName')}>
+                    <label htmlFor="fullName">{t('auth.full_name')}</label>
+                    <div className="au-input">
+                        <User size={18} />
+                        <input
+                            type="text"
+                            id="fullName"
+                            name="fullName"
+                            autoComplete="name"
+                            value={formData.fullName}
+                            onChange={handleChange}
+                            placeholder={t('auth_page.name_ph', 'Your full name')}
+                            disabled={loading}
+                            aria-invalid={!!errors.fullName}
+                        />
                     </div>
-                    <div className="auth-brand-text">
-                        <h1>Join Purnasiddhi</h1>
-                        <p>Start Your Property Journey Today!</p>
-                    </div>
-                    <div className="auth-features">
-                        <div className="auth-feature-item">
-                            <div className="auth-feature-icon">
-                                <Users size={28} />
-                            </div>
-                            <div className="auth-feature-text">Join 10,000+ Happy Customers</div>
-                        </div>
-                        <div className="auth-feature-item">
-                            <div className="auth-feature-icon">
-                                <Award size={28} />
-                            </div>
-                            <div className="auth-feature-text">Trusted Property Services</div>
-                        </div>
-                        <div className="auth-feature-item">
-                            <div className="auth-feature-icon">
-                                <HeartHandshake size={28} />
-                            </div>
-                            <div className="auth-feature-text">Personalized Support 24/7</div>
-                        </div>
-                    </div>
+                    {errors.fullName && <span className="au-error">{errors.fullName}</span>}
                 </div>
 
-                {/* Right Side - Signup Form */}
-                <div className="auth-card">
-                    <div className="auth-header">
-                        <h2>Create Account ✨</h2>
-                        <p className="auth-subtitle">Sign up to get started with Purnasiddhi</p>
-                    </div>
-
-                    {serverError && (
-                        <div className="alert alert-error">
-                            ⚠️ {serverError}
-                        </div>
-                    )}
-
-                    <form onSubmit={handleSubmit} className="auth-form">
-                        <div className="form-group">
-                            <label htmlFor="fullName">👤 {t('auth.full_name')} *</label>
-                            <input
-                                type="text"
-                                id="fullName"
-                                name="fullName"
-                                value={formData.fullName}
-                                onChange={handleChange}
-                                className={errors.fullName ? 'error' : ''}
-                                placeholder="Enter your full name"
-                                disabled={loading}
-                            />
-                            {errors.fullName && <span className="error-message">❌ {errors.fullName}</span>}
-                        </div>
-
-                        <div className="form-group">
-                            <label htmlFor="email">📧 {t('auth.email')} *</label>
+                <div className="au-row">
+                    <div className={fieldClass('email')}>
+                        <label htmlFor="email">{t('auth.email')}</label>
+                        <div className="au-input">
+                            <Mail size={18} />
                             <input
                                 type="email"
                                 id="email"
                                 name="email"
+                                autoComplete="email"
                                 value={formData.email}
                                 onChange={handleChange}
-                                className={errors.email ? 'error' : ''}
-                                placeholder="Enter your email address"
+                                placeholder={t('auth_page.email_ph', 'you@example.com')}
                                 disabled={loading}
+                                aria-invalid={!!errors.email}
                             />
-                            {errors.email && <span className="error-message">❌ {errors.email}</span>}
                         </div>
+                        {errors.email && <span className="au-error">{errors.email}</span>}
+                    </div>
 
-                        <div className="form-group">
-                            <label htmlFor="phoneNumber">📱 {t('auth.phone_number')} *</label>
+                    <div className={fieldClass('phoneNumber')}>
+                        <label htmlFor="phoneNumber">{t('auth.phone_number')}</label>
+                        <div className="au-input">
+                            <Phone size={18} />
                             <input
                                 type="tel"
                                 id="phoneNumber"
                                 name="phoneNumber"
+                                autoComplete="tel"
+                                inputMode="numeric"
                                 value={formData.phoneNumber}
                                 onChange={handleChange}
-                                className={errors.phoneNumber ? 'error' : ''}
-                                placeholder="Enter 10-digit mobile number"
+                                placeholder={t('auth_page.phone_ph', '10-digit mobile')}
                                 disabled={loading}
                                 maxLength={10}
+                                aria-invalid={!!errors.phoneNumber}
                             />
-                            {errors.phoneNumber && <span className="error-message">❌ {errors.phoneNumber}</span>}
                         </div>
-
-                        <div className="form-group">
-                            <label htmlFor="password">🔒 {t('auth.password')} *</label>
-                            <div className="password-input">
-                                <input
-                                    type={showPassword ? 'text' : 'password'}
-                                    id="password"
-                                    name="password"
-                                    value={formData.password}
-                                    onChange={handleChange}
-                                    className={errors.password ? 'error' : ''}
-                                    placeholder="Create a strong password"
-                                    disabled={loading}
-                                />
-                                <button
-                                    type="button"
-                                    className="password-toggle"
-                                    onClick={() => setShowPassword(!showPassword)}
-                                    tabIndex={-1}
-                                >
-                                    {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-                                </button>
-                            </div>
-                            {errors.password && <span className="error-message">❌ {errors.password}</span>}
-                        </div>
-
-                        <div className="form-group">
-                            <label htmlFor="confirmPassword">🔐 {t('auth.confirm_password')} *</label>
-                            <div className="password-input">
-                                <input
-                                    type={showConfirmPassword ? 'text' : 'password'}
-                                    id="confirmPassword"
-                                    name="confirmPassword"
-                                    value={formData.confirmPassword}
-                                    onChange={handleChange}
-                                    className={errors.confirmPassword ? 'error' : ''}
-                                    placeholder="Confirm your password"
-                                    disabled={loading}
-                                />
-                                <button
-                                    type="button"
-                                    className="password-toggle"
-                                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                                    tabIndex={-1}
-                                >
-                                    {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-                                </button>
-                            </div>
-                            {errors.confirmPassword && <span className="error-message">❌ {errors.confirmPassword}</span>}
-                        </div>
-
-                        <button type="submit" className="btn btn-primary btn-block" disabled={loading}>
-                            {loading ? (
-                                <>
-                                    <Loader2 size={20} className="spinner" />
-                                    Creating Account...
-                                </>
-                            ) : (
-                                <>
-                                    <UserPlus size={20} />
-                                    {t('auth.sign_up')}
-                                </>
-                            )}
-                        </button>
-                    </form>
-
-                    <div className="auth-footer">
-                        <p>
-                            {t('auth.already_have_account')} <Link to="/signin">Sign In 🔑</Link>
-                        </p>
+                        {errors.phoneNumber && <span className="au-error">{errors.phoneNumber}</span>}
                     </div>
                 </div>
-            </div>
-        </div>
+
+                <div className={fieldClass('password')}>
+                    <label htmlFor="password">{t('auth.password')}</label>
+                    <div className="au-input">
+                        <Lock size={18} />
+                        <input
+                            type={showPassword ? 'text' : 'password'}
+                            id="password"
+                            name="password"
+                            autoComplete="new-password"
+                            value={formData.password}
+                            onChange={handleChange}
+                            placeholder={t('auth_page.new_password_ph', 'Create a password')}
+                            disabled={loading}
+                            aria-invalid={!!errors.password}
+                        />
+                        <button
+                            type="button"
+                            className="au-eye"
+                            onClick={() => setShowPassword(!showPassword)}
+                            aria-label={showPassword ? t('auth_page.hide_password', 'Hide password') : t('auth_page.show_password', 'Show password')}
+                        >
+                            {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                        </button>
+                    </div>
+                    {errors.password ? (
+                        <span className="au-error">{errors.password}</span>
+                    ) : formData.password ? (
+                        <div className="au-strength" data-level={level}>
+                            <div className="au-strength-bar"><span /><span /><span /></div>
+                            <small>{levelLabel}</small>
+                        </div>
+                    ) : (
+                        <span className="au-hint">{t('auth_page.password_rule', 'Use at least 6 characters, with a letter and a number.')}</span>
+                    )}
+                </div>
+
+                <div className={fieldClass('confirmPassword')}>
+                    <label htmlFor="confirmPassword">{t('auth.confirm_password')}</label>
+                    <div className="au-input">
+                        <Lock size={18} />
+                        <input
+                            type={showConfirmPassword ? 'text' : 'password'}
+                            id="confirmPassword"
+                            name="confirmPassword"
+                            autoComplete="new-password"
+                            value={formData.confirmPassword}
+                            onChange={handleChange}
+                            placeholder={t('auth_page.confirm_ph', 'Type it again')}
+                            disabled={loading}
+                            aria-invalid={!!errors.confirmPassword}
+                        />
+                        <button
+                            type="button"
+                            className="au-eye"
+                            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                            aria-label={showConfirmPassword ? t('auth_page.hide_password', 'Hide password') : t('auth_page.show_password', 'Show password')}
+                        >
+                            {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                        </button>
+                    </div>
+                    {errors.confirmPassword ? (
+                        <span className="au-error">{errors.confirmPassword}</span>
+                    ) : passwordsMatch ? (
+                        <span className="au-hint au-match">{t('auth_page.pw_match', 'Passwords match')}</span>
+                    ) : null}
+                </div>
+
+                <button type="submit" className="au-submit" disabled={loading}>
+                    {loading ? (
+                        <>
+                            <Loader2 size={20} className="au-spin" />
+                            {t('auth_page.creating', 'Creating your account...')}
+                        </>
+                    ) : (
+                        <>
+                            <UserPlus size={19} />
+                            {t('auth.create_account')}
+                            <ArrowRight size={19} className="au-arrow" />
+                        </>
+                    )}
+                </button>
+            </form>
+
+            <div className="au-divider">{t('auth_page.have_account', 'Already a member?')}</div>
+            <p className="au-switch">
+                {t('auth.already_have_account')}
+                <Link to="/signin">{t('auth.sign_in')}</Link>
+            </p>
+        </AuthLayout>
     );
 };
 

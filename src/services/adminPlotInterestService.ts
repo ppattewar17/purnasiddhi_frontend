@@ -43,9 +43,10 @@ export const adminPlotInterestService = {
     },
 
     // Get plot-wise grouping (Phase 2: Updated with new stats)
-    getPlotWiseInterests: async () => {
+    getPlotWiseInterests: async (category?: 'PLOT' | 'FLAT') => {
         const response = await axios.get(`${API_URL}/plot-wise`, {
-            headers: getAuthHeader()
+            headers: getAuthHeader(),
+            params: category ? { category } : undefined
         });
         return response.data;
     },

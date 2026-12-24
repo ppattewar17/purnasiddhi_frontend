@@ -296,3 +296,10 @@
     grid-template-columns: 1fr;
   }
 }
+
+.field-hint {
+    display: block;
+    margin-top: 6px;
+    font-size: 12px;
+    color: #64748b;
+}

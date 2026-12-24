@@ -1,0 +1,374 @@
+/* Shared look for the public pages (Services, About, Contact, Available Properties).
+   Same colours, type and card style as the home page. */
+.site {
+    --site-ink: #0f172a;
+    --site-muted: #64748b;
+    --site-line: #e2e8f0;
+    --site-soft: #f8fafc;
+    --site-indigo: #5a67d8;
+    --site-indigo-soft: #f1f2fd;
+    min-height: calc(100vh - 72px);
+    background: #fff;
+    color: var(--site-ink);
+}
+
+/* ---------- Page hero ---------- */
+.site-hero {
+    position: relative;
+    overflow: hidden;
+    color: #fff;
+    background:
+        radial-gradient(circle at 85% 10%, rgba(255, 255, 255, 0.14), transparent 40%),
+        radial-gradient(circle at 10% 95%, rgba(102, 126, 234, 0.45), transparent 45%),
+        linear-gradient(135deg, #667eea 0%, #6e64c6 55%, #764ba2 100%);
+    padding: 60px 24px 68px;
+}
+
+.site-hero-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    text-align: center;
+}
+
+.site-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #fde68a;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 18px;
+}
+
+.site-hero h1 {
+    font-size: clamp(32px, 4.2vw, 50px);
+    line-height: 1.12;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin: 0 0 14px;
+    color: #fff;
+}
+
+.site-hero-sub {
+    font-size: 18px;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, 0.85);
+    max-width: 680px;
+    margin: 0 auto;
+}
+
+/* Hero that ends in a card overlapping the next section */
+.site-hero.has-overlap {
+    padding-bottom: 120px;
+}
+
+.site-overlap {
+    max-width: 1200px;
+    margin: -84px auto 0;
+    padding: 0 24px;
+    position: relative;
+    z-index: 2;
+}
+
+/* ---------- Layout ---------- */
+.site-section {
+    padding: 72px 24px;
+}
+
+.site-section.tight {
+    padding-top: 40px;
+}
+
+.site-section-alt {
+    background: var(--site-soft);
+    border-top: 1px solid var(--site-line);
+    border-bottom: 1px solid var(--site-line);
+}
+
+.site-container {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.site-head {
+    text-align: center;
+    max-width: 680px;
+    margin: 0 auto 40px;
+}
+
+.site-head h2 {
+    font-size: clamp(26px, 3vw, 34px);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    margin: 0 0 10px;
+    color: var(--site-ink);
+}
+
+.site-head p {
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--site-muted);
+    margin: 0;
+}
+
+/* ---------- Cards ---------- */
+.site-card {
+    background: #fff;
+    border: 1px solid var(--site-line);
+    border-radius: 16px;
+    padding: 24px;
+}
+
+.site-card h3 {
+    font-size: 18px;
+    font-weight: 700;
+    margin: 0 0 8px;
+    color: var(--site-ink);
+}
+
+.site-card p {
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--site-muted);
+    margin: 0;
+}
+
+.site-icon {
+    --tone: var(--site-indigo);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--tone) 12%, white);
+    color: var(--tone);
+}
+
+.site-icon.solid {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: #fff;
+}
+
+/* ---------- Buttons ---------- */
+.site-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 20px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.site-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+}
+
+.site-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.site-btn-primary {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(102, 126, 234, 0.25);
+}
+
+.site-btn-accent {
+    background: #fbbf24;
+    color: #1f2937;
+}
+
+.site-btn-accent:hover {
+    background: #f59e0b;
+}
+
+.site-btn-outline {
+    background: #fff;
+    color: var(--site-indigo);
+    border-color: #d0d6f8;
+}
+
+.site-btn-outline:hover {
+    background: var(--site-indigo-soft);
+}
+
+.site-btn-light {
+    background: #fff;
+    color: var(--site-indigo);
+}
+
+.site-btn-outline-light {
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.6);
+    background: transparent;
+}
+
+.site-btn-outline-light:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+/* ---------- Chips / tabs ---------- */
+.site-tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+
+.site-tab {
+    padding: 9px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--site-line);
+    background: #fff;
+    color: var(--site-muted);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.site-tab:hover {
+    color: var(--site-indigo);
+    border-color: #d0d6f8;
+}
+
+.site-tab.active {
+    background: var(--site-indigo);
+    border-color: var(--site-indigo);
+    color: #fff;
+}
+
+.site-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--site-soft);
+    border: 1px solid var(--site-line);
+    color: #475569;
+    font-size: 12.5px;
+    font-weight: 500;
+}
+
+/* ---------- Form fields ---------- */
+.site-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.site-field label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #334155;
+}
+
+.site-field .req {
+    color: #dc2626;
+}
+
+.site-input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 15px;
+    font-family: inherit;
+    color: var(--site-ink);
+    background: #fff;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    box-sizing: border-box;
+}
+
+.site-input:focus {
+    outline: none;
+    border-color: #8c9cf0;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+}
+
+textarea.site-input {
+    resize: vertical;
+    min-height: 120px;
+}
+
+/* ---------- Call to action band ---------- */
+.site-cta-wrap {
+    padding: 0 24px 72px;
+}
+
+.site-cta {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+    padding: 38px 44px;
+    border-radius: 20px;
+    color: #fff;
+    background: linear-gradient(135deg, #667eea 0%, #5a67d8 60%, #764ba2 100%);
+}
+
+.site-cta h2 {
+    font-size: 26px;
+    font-weight: 800;
+    margin: 0 0 6px;
+    color: #fff;
+}
+
+.site-cta p {
+    font-size: 16px;
+    margin: 0;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.site-cta-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+    .site-hero {
+        padding: 44px 18px 52px;
+    }
+
+    .site-hero.has-overlap {
+        padding-bottom: 100px;
+    }
+
+    .site-overlap {
+        padding: 0 14px;
+    }
+
+    .site-hero-sub {
+        font-size: 16px;
+    }
+
+    .site-section {
+        padding: 52px 18px;
+    }
+
+    .site-cta {
+        padding: 28px 22px;
+    }
+
+    .site-cta-actions .site-btn {
+        flex: 1 1 100%;
+    }
+}

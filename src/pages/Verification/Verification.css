@@ -363,9 +363,17 @@
     border: 1px solid var(--border);
     border-radius: 12px;
     padding: 24px;
-    cursor: pointer;
     transition: all 0.3s ease;
     position: relative;
+}
+
+.case-card .rejection-reason {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: 0.875rem;
 }
 
 .case-card:hover {

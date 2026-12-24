@@ -53,6 +53,8 @@ interface InterestDetails extends PlotInterestLead {
 
 interface InterestDetailsModalProps {
   interestId: string | null;
+  /** Tab to show when the modal opens (defaults to Details). */
+  initialTab?: 'details' | 'followup';
   onClose: () => void;
   onUpdated: () => void;
 }
@@ -121,12 +123,12 @@ const Section: React.FC<{ icon: React.ReactNode; title: string; children: React.
   </section>
 );
 
-const InterestDetailsModal: React.FC<InterestDetailsModalProps> = ({ interestId, onClose, onUpdated }) => {
+const InterestDetailsModal: React.FC<InterestDetailsModalProps> = ({ interestId, initialTab = 'details', onClose, onUpdated }) => {
   const [details, setDetails] = useState<InterestDetails | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  const [activeTab, setActiveTab] = useState<'details' | 'followup'>('details');
+  const [activeTab, setActiveTab] = useState<'details' | 'followup'>(initialTab);
 
   const fetchDetails = useCallback(async () => {
     if (!interestId) return;
@@ -145,9 +147,9 @@ const InterestDetailsModal: React.FC<InterestDetailsModalProps> = ({ interestId,
 
   useEffect(() => {
     setDetails(null);
-    setActiveTab('details');
+    setActiveTab(initialTab);
     fetchDetails();
-  }, [fetchDetails]);
+  }, [fetchDetails, initialTab]);
 
   useEffect(() => {
     if (!interestId) return;

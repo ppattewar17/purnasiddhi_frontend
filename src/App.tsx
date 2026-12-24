@@ -22,12 +22,10 @@ import AdminLogin from './pages/Admin/AdminLogin';
 import AdminDashboard from './pages/Admin/AdminDashboard';
 import PlotRequests from './pages/Admin/PlotRequests';
 import ComprehensiveServicesAdmin from './pages/Admin/ComprehensiveServicesAdmin';
-import LegalAssistanceAdmin from './pages/Admin/LegalAssistanceAdmin';
 // Lead Management Components - Phase 2
 import InterestedPlotUsers from './pages/Admin/InterestedPlotUsers/InterestedPlotUsers';
 import PlotInterestedUsers from './pages/Admin/InterestedPlotUsers/PlotInterestedUsers';
 import AdminCalendar from './pages/Admin/AdminCalendar/AdminCalendar';
-import FollowUpTickets from './pages/Admin/FollowUpTickets/FollowUpTickets';
 import AvailablePlots from './pages/AvailablePlots/AvailablePlots';
 import MyInterests from './pages/MyInterests/MyInterests';
 import NewVerificationRequest from './pages/Verification/NewVerificationRequest';
@@ -94,19 +92,18 @@ const App: React.FC = () => {
                         <Route path="dashboard" element={<AdminDashboard />} />
                         <Route path="plots" element={<PlotRequests />} />
                         <Route path="comprehensive-services" element={<ComprehensiveServicesAdmin />} />
-                        <Route path="legal-assistance" element={<LegalAssistanceAdmin />} />
 
                         {/* Lead Management Routes - Phase 2 */}
                         <Route path="leads/interested-plot-users" element={<InterestedPlotUsers />} />
                         <Route path="leads/interested-plot-users/:plotId" element={<PlotInterestedUsers />} />
                         <Route path="calendar" element={<AdminCalendar />} />
-                        <Route path="followups" element={<FollowUpTickets />} />
                     </Route>
 
                     {/* Public Routes with Header */}
                     <Route path="/home" element={<LayoutWithHeader><HomePage /></LayoutWithHeader>} />
                     <Route path="/services" element={<LayoutWithHeader><ServicesPage /></LayoutWithHeader>} />
-                    <Route path="/available-plots" element={<LayoutWithHeader><AvailablePlots /></LayoutWithHeader>} />
+                    <Route path="/available-properties" element={<LayoutWithHeader><AvailablePlots /></LayoutWithHeader>} />
+                    <Route path="/available-plots" element={<Navigate to="/available-properties" replace />} />
 
                     {/* My Interests - User Route */}
                     <Route path="/my-interests" element={
@@ -118,7 +115,7 @@ const App: React.FC = () => {
                     } />
 
                     {/* Short addresses that used to show "coming soon" now go to the real pages */}
-                    <Route path="/buy" element={<Navigate to="/available-plots" replace />} />
+                    <Route path="/buy" element={<Navigate to="/available-properties" replace />} />
                     <Route path="/sell" element={<Navigate to="/services" replace />} />
                     <Route path="/rent" element={<Navigate to="/flat-services/rent" replace />} />
                     <Route path="/nri" element={<Navigate to="/nri-service" replace />} />

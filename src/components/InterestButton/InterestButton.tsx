@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Heart, Check, Loader2 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { leadService } from '../../services/leadService';
@@ -14,6 +15,7 @@ interface InterestButtonProps {
 }
 
 const InterestButton: React.FC<InterestButtonProps> = ({ plotId }) => {
+    const { t } = useTranslation();
     const { isAuthenticated, token } = useAuth();
     const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
@@ -48,7 +50,7 @@ const InterestButton: React.FC<InterestButtonProps> = ({ plotId }) => {
     const handleInterestClick = () => {
         // Check authentication
         if (!isAuthenticated) {
-            const returnUrl = `/available-plots?plot=${plotId}`;
+            const returnUrl = `/available-properties?plot=${plotId}`;
             navigate('/signin', { state: { returnTo: returnUrl } });
             return;
         }
@@ -89,9 +91,9 @@ const InterestButton: React.FC<InterestButtonProps> = ({ plotId }) => {
                 setHasInterest(true);
                 setShowQualificationModal(false);
                 checkExistingInterest();
-                alert('You have already expressed interest in this plot.');
+                alert(t('interest.already', 'You have already shown interest in this property.'));
             } else {
-                alert(errorMessage || 'Failed to submit interest. Please try again.');
+                alert(errorMessage || t('interest.failed', 'Could not send your interest. Please try again.'));
             }
         } finally {
             setLoading(false);
@@ -102,7 +104,7 @@ const InterestButton: React.FC<InterestButtonProps> = ({ plotId }) => {
         return (
             <button className="interest-btn interest-btn-loading" disabled>
                 <Loader2 size={20} className="spinner" />
-                <span>Checking...</span>
+                <span>{t('interest.checking', 'Checking...')}</span>
             </button>
         );
     }
@@ -114,7 +116,7 @@ const InterestButton: React.FC<InterestButtonProps> = ({ plotId }) => {
                 onClick={() => navigate('/my-interests')}
             >
                 <Check size={20} />
-                <span>Interest Submitted</span>
+                <span>{t('interest.submitted', 'Interest sent')}</span>
             </button>
         );
     }
@@ -123,7 +125,7 @@ const InterestButton: React.FC<InterestButtonProps> = ({ plotId }) => {
         <>
             <button className="interest-btn interest-btn-primary" onClick={handleInterestClick}>
                 <Heart size={20} />
-                <span>I Am Interested</span>
+                <span>{t('interest.cta', 'I am interested')}</span>
             </button>
 
             {/* Qualification Form Modal */}

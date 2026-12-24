@@ -92,6 +92,13 @@ const FarmDevelopmentFormWorking: React.FC = () => {
             if (formData.lightingSystem) servicesRequired.push({ serviceName: 'LIGHTING', priority: 'MEDIUM' });
             if (formData.other) servicesRequired.push({ serviceName: 'OTHER', description: formData.other, priority: 'LOW' });
 
+            if (servicesRequired.length === 0) {
+                setError('Please select at least one development service.');
+                setLoading(false);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
+            }
+
             const requestData = {
                 ownerDetails: {
                     fullName: formData.ownerFullName,
@@ -133,7 +140,9 @@ const FarmDevelopmentFormWorking: React.FC = () => {
                 lightingSystem: {
                     required: formData.lightingSystem
                 },
-                remarks: formData.additionalRequirements
+                estimatedBudget: formData.budget ? Number(formData.budget) : undefined,
+                expectedTimeline: formData.expectedTimeline,
+                additionalRequirements: formData.additionalRequirements
             };
 
             await farmDevelopmentService.createRequest(requestData);
