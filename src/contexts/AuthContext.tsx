@@ -7,6 +7,8 @@ interface User {
     phoneNumber: string;
     role: string;
     isActive: boolean;
+    city?: string;
+    address?: string;
     createdAt: string;
     updatedAt: string;
 }

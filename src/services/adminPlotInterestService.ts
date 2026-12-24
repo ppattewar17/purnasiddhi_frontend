@@ -57,6 +57,8 @@ export const adminPlotInterestService = {
         filters?: {
             contactStatus?: string;
             sortingStatus?: string;
+            /** 'true': only the buyer / tenant of a sold property */
+            sold?: string;
             search?: string;
             sortBy?: string;
             sortOrder?: string;
@@ -137,6 +139,22 @@ export const adminPlotInterestService = {
     // Follow-up history (calls + meetings) for an enquiry
     getFollowUps: async (id: string) => {
         const response = await axios.get(`${API_URL}/${id}/follow-ups`, {
+            headers: getAuthHeader()
+        });
+        return response.data;
+    },
+
+    // Sell / rent the property to this interested customer (takes it off Available Properties)
+    markSold: async (id: string) => {
+        const response = await axios.put(`${API_URL}/${id}/sold`, {}, {
+            headers: getAuthHeader()
+        });
+        return response.data;
+    },
+
+    // Undo a sale marked by mistake (the property is listed again)
+    undoSold: async (plotId: string) => {
+        const response = await axios.put(`${API_URL}/by-plot/${plotId}/unsold`, {}, {
             headers: getAuthHeader()
         });
         return response.data;

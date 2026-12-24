@@ -11,7 +11,8 @@ import {
     agentPartnerAdminService,
     farmDevelopmentAdminService,
     companyPartnershipAdminService,
-    verificationAdminService
+    verificationAdminService,
+    requestCompletionService
 } from '../../services/adminComprehensiveService';
 import { adminService } from '../../services/adminService';
 import {
@@ -43,6 +44,8 @@ import {
     Loader,
     ListChecks,
     ShieldCheck,
+    CheckCheck,
+    RotateCcw,
     X as CloseIcon
 } from 'lucide-react';
 import SubmittedDetails, { toLabel } from './SubmittedDetails';
@@ -161,6 +164,11 @@ const bucketOf = (id: string, r: any): Bucket => {
     return 'pending';
 };
 
+/** Approved and still open: the admin can mark it completed (agent registrations have no "completed" step) */
+const canComplete = (id: string, r: any) => id !== 'agentPartner' && bucketOf(id, r) === 'inProgress';
+const canReopen = (id: string, r: any) => id !== 'agentPartner' && bucketOf(id, r) === 'completed' && !r.soldAt;
+const isRentListing = (r: any) => r?.subService === 'FLAT_RENT_LANDLORD';
+
 const personOf = (id: string, r: any) => {
     if (id === 'agentPartner') return { name: r.name, phone: r.phone };
     if (isCase(id)) {
@@ -274,6 +282,11 @@ const ComprehensiveServicesAdmin: React.FC = () => {
     const [statusNote, setStatusNote] = useState('');
     const [statusEta, setStatusEta] = useState('');
 
+    // Mark completed / reopen
+    const [completeTarget, setCompleteTarget] = useState<{ request: any; mode: 'complete' | 'reopen' } | null>(null);
+    const [completeNote, setCompleteNote] = useState('');
+    const [completeError, setCompleteError] = useState('');
+
     const fetchAll = useCallback(async (quiet = false) => {
         if (!token) return;
         quiet ? setRefreshing(true) : setLoading(true);
@@ -348,13 +361,40 @@ const ComprehensiveServicesAdmin: React.FC = () => {
         });
     }, [activeTab, activeList, bucketFilter, subFilter, search]);
 
+    const openComplete = (request: any, mode: 'complete' | 'reopen') => {
+        setCompleteTarget({ request, mode });
+        setCompleteNote('');
+        setCompleteError('');
+    };
+
+    const submitComplete = async () => {
+        if (!token || !completeTarget || activeTab === 'overview') return;
+        setProcessing(true);
+        setCompleteError('');
+        try {
+            const { request, mode } = completeTarget;
+            if (mode === 'complete') {
+                await requestCompletionService.complete(token, activeTab, request._id, completeNote.trim() || undefined);
+            } else {
+                await requestCompletionService.reopen(token, activeTab, request._id);
+            }
+            setCompleteTarget(null);
+            await fetchAll(true);
+        } catch (error: any) {
+            setCompleteError(error?.response?.data?.error || 'Something went wrong. Please try again.');
+        } finally {
+            setProcessing(false);
+        }
+    };
+
     const statusBadge = (id: string, r: any) => {
         const bucket = bucketOf(id, r);
         const info = BUCKETS.find((b) => b.id === bucket)!;
         const Icon = info.icon;
         // Pending and rejected read the same everywhere; otherwise show the request's own stage
         const raw = id === 'agentPartner' ? r.registrationStatus : r.status;
-        const text = bucket === 'rejected' && raw === 'CANCELLED' ? 'Cancelled'
+        const text = r.soldAt ? (isRentListing(r) ? 'Rented out' : 'Sold')
+            : bucket === 'rejected' && raw === 'CANCELLED' ? 'Cancelled'
             : bucket === 'pending' || bucket === 'rejected' || !raw ? info.label : toLabel(raw);
         return (
             <span className={`csa-badge csa-badge-${bucket}`}>
@@ -750,6 +790,11 @@ const ComprehensiveServicesAdmin: React.FC = () => {
                                                             <ListChecks size={15} />
                                                         </button>
                                                     )}
+                                                    {canComplete(activeService.id, request) && (
+                                                        <button className="csa-act complete" onClick={() => openComplete(request, 'complete')} title="Mark as completed" aria-label="Mark as completed">
+                                                            <CheckCheck size={15} /> Complete
+                                                        </button>
+                                                    )}
                                                     {pending && (
                                                         <>
                                                             <button className="csa-act approve" onClick={() => handleApprovalAction(request, 'APPROVED')} title="Approve" aria-label="Approve">
@@ -910,6 +955,17 @@ const ComprehensiveServicesAdmin: React.FC = () => {
                                 <p><strong>Last updated:</strong> {new Date(selectedRequest.updatedAt).toLocaleString('en-IN')}</p>
                             </div>
 
+                            {(selectedRequest.completedAt || selectedRequest.soldAt) && (
+                                <div className="detail-section csa-completed-info">
+                                    <h4>{selectedRequest.soldAt ? (isRentListing(selectedRequest) ? 'Rented out' : 'Sold') : 'Completed'}</h4>
+                                    {selectedRequest.soldTo?.customerName && (
+                                        <p><strong>{isRentListing(selectedRequest) ? 'Tenant' : 'Buyer'}:</strong> {selectedRequest.soldTo.customerName} {selectedRequest.soldTo.leadId && <span className="csa-case-id">{selectedRequest.soldTo.leadId}</span>}</p>
+                                    )}
+                                    <p><strong>On:</strong> {new Date(selectedRequest.soldAt || selectedRequest.completedAt).toLocaleString('en-IN')}</p>
+                                    {selectedRequest.completionNote && <p><strong>Note:</strong> {selectedRequest.completionNote}</p>}
+                                </div>
+                            )}
+
                             {selectedRequest.rejectionReason && (
                                 <div className="detail-section rejection-reason">
                                     <h4>Rejection reason</h4>
@@ -926,6 +982,16 @@ const ComprehensiveServicesAdmin: React.FC = () => {
                             {STATUS_FLOW[activeTab] && bucketOf(activeTab, selectedRequest) !== 'pending' && (
                                 <button className="btn-secondary" onClick={() => { setShowModal(false); openStatusUpdate(selectedRequest); }}>
                                     <ListChecks size={16} /> Update status
+                                </button>
+                            )}
+                            {canComplete(activeTab, selectedRequest) && (
+                                <button className="btn-success" onClick={() => { setShowModal(false); openComplete(selectedRequest, 'complete'); }}>
+                                    <CheckCheck size={16} /> Mark completed
+                                </button>
+                            )}
+                            {canReopen(activeTab, selectedRequest) && (
+                                <button className="btn-secondary" onClick={() => { setShowModal(false); openComplete(selectedRequest, 'reopen'); }}>
+                                    <RotateCcw size={16} /> Reopen
                                 </button>
                             )}
                             {bucketOf(activeTab, selectedRequest) === 'pending' && (
@@ -945,6 +1011,60 @@ const ComprehensiveServicesAdmin: React.FC = () => {
             )}
 
             {/* Status update modal (legal / company partnership / property verification) */}
+            {completeTarget && activeTab !== 'overview' && (
+                <div className="modal-overlay" onClick={() => !processing && setCompleteTarget(null)}>
+                    <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+                        <div className="modal-header">
+                            <h3>{completeTarget.mode === 'complete' ? 'Mark request as completed' : 'Reopen request'}</h3>
+                            <button className="close-btn" onClick={() => setCompleteTarget(null)} disabled={processing}>
+                                <CloseIcon size={20} />
+                            </button>
+                        </div>
+                        <div className="modal-body">
+                            <div className="csa-approve-summary">
+                                <span className="csa-case-id">{completeTarget.request.caseId || '—'}</span>
+                                {typeKeyOf(activeTab, completeTarget.request) && <span className="csa-type">{subServiceLabel(typeKeyOf(activeTab, completeTarget.request))}</span>}
+                                <span>{personOf(activeTab, completeTarget.request).name || 'N/A'}</span>
+                            </div>
+                            {completeTarget.mode === 'complete' ? (
+                                <>
+                                    <p className="csa-complete-text">
+                                        The customer will see this request as <b>Completed</b> in their requests.
+                                        {isCase(activeTab) && completeTarget.request.isPublicListing && ' It will also be removed from Available Properties.'}
+                                    </p>
+                                    {isCase(activeTab) && ['SELL_PLOT', 'SOLE_SELLING', 'FLAT_SALE', 'EXCLUSIVE_SALE', 'FLAT_RENT_LANDLORD', 'LEASE_PLOT'].includes(completeTarget.request.subService) && (
+                                        <p className="csa-complete-hint">
+                                            Sold to someone who showed interest? Use <b>Sold</b> on the interested users page instead, so the buyer is recorded.
+                                        </p>
+                                    )}
+                                    <div className="form-group">
+                                        <label htmlFor="csa-complete-note">Internal note (optional, not shown to the customer)</label>
+                                        <textarea
+                                            id="csa-complete-note"
+                                            rows={3}
+                                            maxLength={500}
+                                            value={completeNote}
+                                            onChange={(e) => setCompleteNote(e.target.value)}
+                                            placeholder="e.g. Report handed over on site"
+                                        />
+                                    </div>
+                                </>
+                            ) : (
+                                <p className="csa-complete-text">This puts the request back to the stage it was in before it was marked completed.</p>
+                            )}
+                            {completeError && <p className="csa-complete-error">{completeError}</p>}
+                        </div>
+                        <div className="modal-footer">
+                            <button className="btn-secondary" onClick={() => setCompleteTarget(null)} disabled={processing}>Cancel</button>
+                            <button className={completeTarget.mode === 'complete' ? 'btn-success' : 'btn-secondary'} onClick={submitComplete} disabled={processing}>
+                                {completeTarget.mode === 'complete' ? <CheckCheck size={16} /> : <RotateCcw size={16} />}
+                                {processing ? 'Saving…' : completeTarget.mode === 'complete' ? 'Mark completed' : 'Reopen'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {statusTarget && activeTab !== 'overview' && STATUS_FLOW[activeTab] && (
                 <div className="modal-overlay" onClick={() => !processing && setStatusTarget(null)}>
                     <div className="modal-content" onClick={(e) => e.stopPropagation()}>

@@ -18,7 +18,14 @@ export interface PlotSummary {
   furnishingStatus?: string | null;
   floor?: string | number | null;
   photoCount?: number;
+  status?: string;
+  soldAt?: string | null;
+  soldTo?: { interestId?: string; leadId?: string; customerName?: string } | null;
 }
+
+/** "Sold", "Rented out" or "Leased", depending on the listing */
+export const saleWord = (plot?: Pick<PlotSummary, 'listingType' | 'subService'> | null) =>
+  plot?.listingType === 'RENT' ? 'Rented out' : plot?.subService === 'LEASE_PLOT' ? 'Leased' : 'Sold';
 
 // "Plot", "Flat · For Sale" or "Flat · For Rent"
 export const propertyKindLabel = (plot?: Pick<PlotSummary, 'category' | 'listingType'> | null) => {

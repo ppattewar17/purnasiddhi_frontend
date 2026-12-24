@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Search, MapPin } from 'lucide-react';
+import { Search, MapPin, BadgeCheck, RotateCcw, X } from 'lucide-react';
 import { adminPlotInterestService } from '../../../services/adminPlotInterestService';
 import LeadScoreBadge from '../../../components/LeadScoreBadge/LeadScoreBadge';
 import InterestDetailsModal from './InterestDetailsModal';
@@ -12,7 +12,8 @@ import {
   formatBudget,
   formatDateTime,
   getApiErrorMessage,
-  propertyKindLabel
+  propertyKindLabel,
+  saleWord
 } from './plotInterestUtils';
 import './InterestedPlotUsers.css';
 
@@ -22,6 +23,7 @@ interface PlotCounts {
   pending: number;
   maybe: number;
   notInterested: number;
+  sold: number;
 }
 
 interface Pagination {
@@ -33,7 +35,7 @@ interface Pagination {
 }
 
 const PAGE_SIZE = 20;
-const EMPTY_COUNTS: PlotCounts = { total: 0, genuine: 0, pending: 0, maybe: 0, notInterested: 0 };
+const EMPTY_COUNTS: PlotCounts = { total: 0, genuine: 0, pending: 0, maybe: 0, notInterested: 0, sold: 0 };
 
 const PlotInterestedUsers: React.FC = () => {
   const { plotId } = useParams<{ plotId: string }>();
@@ -63,6 +65,12 @@ const PlotInterestedUsers: React.FC = () => {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [detailsId, setDetailsId] = useState<string | null>(null);
   const [detailsTab, setDetailsTab] = useState<'details' | 'followup'>('details');
+
+  // Sale: who the property went to
+  const [soldTarget, setSoldTarget] = useState<PlotInterestLead | null>(null);
+  const [undoOpen, setUndoOpen] = useState(false);
+  const [saleBusy, setSaleBusy] = useState(false);
+  const [saleError, setSaleError] = useState('');
 
   // Opened from elsewhere (e.g. the calendar's "Add Follow-up") with
   // ?lead=<id>&tab=followup: open that lead's modal on the requested tab.
@@ -109,7 +117,8 @@ const PlotInterestedUsers: React.FC = () => {
         page,
         limit: PAGE_SIZE
       };
-      if (selectedTab !== 'ALL') filters.sortingStatus = selectedTab;
+      if (selectedTab === 'SOLD') filters.sold = 'true';
+      else if (selectedTab !== 'ALL') filters.sortingStatus = selectedTab;
       if (search) filters.search = search;
 
       const response = await adminPlotInterestService.getLeadsByPlot(plotId, filters);
@@ -150,7 +159,8 @@ const PlotInterestedUsers: React.FC = () => {
       PENDING: counts.pending,
       GENUINE: counts.genuine,
       MAYBE: counts.maybe,
-      NOT_INTERESTED: counts.notInterested
+      NOT_INTERESTED: counts.notInterested,
+      SOLD: counts.sold ?? 0
     };
     return map[tab] ?? 0;
   };
@@ -192,6 +202,55 @@ const PlotInterestedUsers: React.FC = () => {
     }
   };
 
+  const word = saleWord(plot);
+
+  // The "Sold to ..." banner shows for one minute (fresh for each sale), then hides;
+  // a small Sold chip with Undo stays next to the title.
+  const BANNER_MS = 60_000;
+  const [bannerVisible, setBannerVisible] = useState(true);
+  const [bannerLeaving, setBannerLeaving] = useState(false);
+  useEffect(() => {
+    if (!plot?.soldAt) return;
+    setBannerVisible(true);
+    setBannerLeaving(false);
+    const fade = setTimeout(() => setBannerLeaving(true), BANNER_MS - 400);
+    const hide = setTimeout(() => setBannerVisible(false), BANNER_MS);
+    return () => {
+      clearTimeout(fade);
+      clearTimeout(hide);
+    };
+  }, [plot?.soldAt]);
+
+  const confirmSold = async () => {
+    if (!soldTarget) return;
+    setSaleBusy(true);
+    setSaleError('');
+    try {
+      await adminPlotInterestService.markSold(soldTarget._id);
+      setSoldTarget(null);
+      await fetchLeads();
+    } catch (err) {
+      setSaleError(getApiErrorMessage(err, 'Failed to mark as sold'));
+    } finally {
+      setSaleBusy(false);
+    }
+  };
+
+  const confirmUndo = async () => {
+    if (!plotId) return;
+    setSaleBusy(true);
+    setSaleError('');
+    try {
+      await adminPlotInterestService.undoSold(plotId);
+      setUndoOpen(false);
+      await fetchLeads();
+    } catch (err) {
+      setSaleError(getApiErrorMessage(err, 'Failed to undo the sale'));
+    } finally {
+      setSaleBusy(false);
+    }
+  };
+
   const toggleLeadSelection = (id: string) => {
     setSelectedLeads((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
@@ -219,6 +278,12 @@ const PlotInterestedUsers: React.FC = () => {
               </span>
             )}
             <span className="plot-header-total">{counts.total} interested users</span>
+            {plot?.soldAt && !bannerVisible && (
+              <span className="ipu-sold-pill" title={plot.soldTo?.customerName ? `${word} to ${plot.soldTo.customerName}` : word}>
+                <BadgeCheck size={13} /> {word}
+                <button onClick={() => { setSaleError(''); setUndoOpen(true); }}>Undo</button>
+              </span>
+            )}
           </p>
         </div>
         <button
@@ -231,16 +296,38 @@ const PlotInterestedUsers: React.FC = () => {
         </button>
       </div>
 
+      {plot?.soldAt && bannerVisible && (
+        <div className={`ipu-sold-banner ${bannerLeaving ? 'is-leaving' : ''}`}>
+          <BadgeCheck size={22} />
+          <div>
+            <strong>
+              {word}
+              {plot.soldTo?.customerName ? ` to ${plot.soldTo.customerName}` : ''}
+            </strong>
+            <span>
+              {formatDateTime(plot.soldAt)} · No longer shown on Available Properties
+            </span>
+          </div>
+          <button className="ipu-undo-btn" onClick={() => { setSaleError(''); setUndoOpen(true); }}>
+            <RotateCcw size={15} /> Undo
+          </button>
+          <button className="ipu-banner-close" onClick={() => setBannerVisible(false)} aria-label="Dismiss">
+            <X size={16} />
+          </button>
+          <span className="ipu-banner-timer" style={{ animationDuration: `${BANNER_MS}ms` }} />
+        </div>
+      )}
+
       {/* Sorting Status Tabs */}
       <div className="tabs-container">
         <div className="tabs">
-          {['ALL', ...SORTING_STATUSES].map((tab) => (
+          {['ALL', ...SORTING_STATUSES, 'SOLD'].map((tab) => (
             <button
               key={tab}
-              className={`tab ${selectedTab === tab ? 'active' : ''}`}
+              className={`tab ${selectedTab === tab ? 'active' : ''} ${tab === 'SOLD' ? 'tab-sold' : ''}`}
               onClick={() => handleTabChange(tab)}
             >
-              {tab.replace('_', ' ')}
+              {tab === 'SOLD' ? word.toUpperCase() : tab.replace('_', ' ')}
               <span className="tab-count">{getTabCount(tab)}</span>
             </button>
           ))}
@@ -306,7 +393,7 @@ const PlotInterestedUsers: React.FC = () => {
         <div className="loading-state">Loading interested users...</div>
       ) : leads.length === 0 ? (
         <div className="no-data">
-          <p>{search || selectedTab !== 'ALL' ? 'No users match these filters' : `No interested users for this ${plot?.category === 'FLAT' ? 'flat' : 'plot'}`}</p>
+          <p>{selectedTab === 'SOLD' && !search ? `Not ${word.toLowerCase()} yet. Use the ${word} button on an interested customer.` : search || selectedTab !== 'ALL' ? 'No users match these filters' : `No interested users for this ${plot?.category === 'FLAT' ? 'flat' : 'plot'}`}</p>
           {(search || selectedTab !== 'ALL') && (
             <button
               className="clear-btn"
@@ -391,9 +478,26 @@ const PlotInterestedUsers: React.FC = () => {
                       </div>
                     </td>
                     <td className="col-actions">
-                      <button className="view-details-btn" onClick={() => openDetails(lead._id)}>
-                        View Details
-                      </button>
+                      <div className="ipu-row-actions">
+                        {plot?.soldAt ? (
+                          String(plot.soldTo?.interestId) === String(lead._id) && (
+                            <span className="ipu-buyer-badge">
+                              <BadgeCheck size={14} /> {plot.listingType === 'RENT' ? 'Tenant' : 'Buyer'}
+                            </span>
+                          )
+                        ) : (
+                          <button
+                            className="ipu-sold-btn"
+                            onClick={() => { setSaleError(''); setSoldTarget(lead); }}
+                            title={`Mark this property as ${word.toLowerCase()} to this customer`}
+                          >
+                            <BadgeCheck size={15} /> {word}
+                          </button>
+                        )}
+                        <button className="view-details-btn" onClick={() => openDetails(lead._id)}>
+                          View Details
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );
@@ -427,6 +531,50 @@ const PlotInterestedUsers: React.FC = () => {
             >
               Next →
             </button>
+          </div>
+        </div>
+      )}
+
+      {(soldTarget || undoOpen) && (
+        <div className="ipu-confirm-overlay" onClick={() => !saleBusy && (setSoldTarget(null), setUndoOpen(false))}>
+          <div className="ipu-confirm" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <button className="ipu-confirm-close" onClick={() => { setSoldTarget(null); setUndoOpen(false); }} disabled={saleBusy} aria-label="Close">
+              <X size={18} />
+            </button>
+            <div className={`ipu-confirm-icon ${undoOpen ? 'undo' : ''}`}>
+              {undoOpen ? <RotateCcw size={26} /> : <BadgeCheck size={28} />}
+            </div>
+            {soldTarget ? (
+              <>
+                <h3>Mark as {word.toLowerCase()}?</h3>
+                <p>
+                  <b>{plot?.name}</b> ({plot?.caseId}) will be marked {word.toLowerCase()} to{' '}
+                  <b>{soldTarget.customerId?.fullName || 'this customer'}</b> ({soldTarget.leadId}).
+                </p>
+                <ul>
+                  <li>It is removed from Available Properties</li>
+                  <li>The owner sees their request as completed</li>
+                  <li>This enquiry is marked converted</li>
+                </ul>
+              </>
+            ) : (
+              <>
+                <h3>Undo the sale?</h3>
+                <p>
+                  The property goes back on Available Properties and {plot?.soldTo?.customerName || 'the buyer'}'s enquiry returns to its
+                  earlier status.
+                </p>
+              </>
+            )}
+            {saleError && <p className="ipu-confirm-error">{saleError}</p>}
+            <div className="ipu-confirm-actions">
+              <button className="ipu-confirm-cancel" onClick={() => { setSoldTarget(null); setUndoOpen(false); }} disabled={saleBusy}>
+                Cancel
+              </button>
+              <button className={`ipu-confirm-ok ${undoOpen ? 'undo' : ''}`} onClick={soldTarget ? confirmSold : confirmUndo} disabled={saleBusy}>
+                {saleBusy ? 'Saving…' : soldTarget ? `Yes, mark ${word.toLowerCase()}` : 'Yes, undo'}
+              </button>
+            </div>
           </div>
         </div>
       )}

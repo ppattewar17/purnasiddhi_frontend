@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X, User, LogOut, ChevronDown } from 'lucide-react';
+import { Menu, X, User, LogOut, ChevronDown, LayoutDashboard, ClipboardList } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
 import LanguageSelector from '../LanguageSelector/LanguageSelector';
@@ -85,8 +85,24 @@ const Header: React.FC = () => {
                                             className="dropdown-item"
                                             onClick={() => setUserMenuOpen(false)}
                                         >
-                                            <User size={16} />
+                                            <LayoutDashboard size={16} />
                                             <span>{t('nav.dashboard')}</span>
+                                        </Link>
+                                        <Link
+                                            to="/my-requests"
+                                            className="dropdown-item"
+                                            onClick={() => setUserMenuOpen(false)}
+                                        >
+                                            <ClipboardList size={16} />
+                                            <span>{t('my_requests.title')}</span>
+                                        </Link>
+                                        <Link
+                                            to="/profile"
+                                            className="dropdown-item"
+                                            onClick={() => setUserMenuOpen(false)}
+                                        >
+                                            <User size={16} />
+                                            <span>{t('nav.profile')}</span>
                                         </Link>
                                         <div className="dropdown-divider"></div>
                                         <button

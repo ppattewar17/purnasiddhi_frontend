@@ -18,7 +18,7 @@ import {
   X
 } from 'lucide-react';
 import { adminPlotInterestService } from '../../../services/adminPlotInterestService';
-import { PlotSummary, SortingCounts, formatPrice, getApiErrorMessage, propertyKindLabel } from './plotInterestUtils';
+import { PlotSummary, SortingCounts, formatPrice, getApiErrorMessage, propertyKindLabel, saleWord } from './plotInterestUtils';
 import './InterestedPlotUsersPage.css';
 
 interface PlotGroup {
@@ -273,6 +273,7 @@ const InterestedPlotUsers: React.FC = () => {
                     <span className={`ipu-kind ${plot.category === 'FLAT' ? 'flat' : 'plot'}`}>
                       {propertyKindLabel(plot)}
                     </span>
+                    {plot.soldAt && <span className="ipu-sold-chip">{saleWord(plot)}</span>}
                   </span>
                   <span className="ipu-interest-badge">
                     <Users size={14} /> {group.totalInterests} interested

@@ -320,3 +320,12 @@ export const verificationAdminService = {
         return await axios.patch(`${API_URL}/admin/verification/cases/${id}/status`, payload, config);
     }
 };
+
+// Mark any approved request as completed, or undo it (every service, one endpoint)
+export const requestCompletionService = {
+    complete: async (token: string, service: string, id: string, note?: string) =>
+        axios.put(`${API_URL}/admin/requests/${service}/${id}/complete`, { note }, { headers: { Authorization: `Bearer ${token}` } }),
+
+    reopen: async (token: string, service: string, id: string) =>
+        axios.put(`${API_URL}/admin/requests/${service}/${id}/reopen`, {}, { headers: { Authorization: `Bearer ${token}` } })
+};

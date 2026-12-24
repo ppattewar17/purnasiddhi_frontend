@@ -2,12 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
-import { plotServicesService } from '../../services/plotServicesService';
-import { partnershipService } from '../../services/partnershipService';
-import { investmentService } from '../../services/investmentService';
-import { nriServiceService } from '../../services/nriServiceService';
-import { siteVisitService } from '../../services/siteVisitService';
-import { vastuAdvisoryService } from '../../services/vastuAdvisoryService';
+import { loadMyRequests } from '../../services/myRequestsService';
 import {
     Home,
     FileText,
@@ -58,117 +53,20 @@ const CustomerDashboard: React.FC = () => {
         try {
             setLoadingCases(true);
 
-            // Fetch all types of requests in parallel
-            const [plotResponse, partnershipRes, investmentRes, nriRes, siteVisitRes, vastuRes] = await Promise.allSettled([
-                plotServicesService.getMyCases(token),
-                partnershipService.getMyPartnerships(token),
-                investmentService.getMyInvestments(token),
-                nriServiceService.getMyNRIServices(token),
-                siteVisitService.getMySiteVisits(token),
-                vastuAdvisoryService.getMyVastuAdvisories(token)
-            ]);
-
-            let allCases: Case[] = [];
-
-            // Add plot services
-            if (plotResponse.status === 'fulfilled' && plotResponse.value.success) {
-                allCases = [...allCases, ...(plotResponse.value.data.cases || [])];
-            }
-
-            // Add comprehensive services with proper mapping
-            if (partnershipRes.status === 'fulfilled' && partnershipRes.value.data?.partnerships) {
-                const mapped = partnershipRes.value.data.partnerships.map((p: any) => ({
-                    _id: p._id,
-                    caseId: p.caseId,
-                    service: 'Partnership',
-                    subService: p.partnershipType || 'SOLE_SELLING',
-                    status: p.status,
-                    approvalStatus: p.approvalStatus,
-                    visibility: p.visibility,
-                    rejectionReason: p.rejectionReason,
-                    createdAt: p.createdAt,
-                    metadata: {
-                        location: p.propertyDetails?.location,
-                        propertyType: p.propertyDetails?.propertyType
-                    }
-                }));
-                allCases = [...allCases, ...mapped];
-            }
-
-            if (investmentRes.status === 'fulfilled' && investmentRes.value.data?.investments) {
-                const mapped = investmentRes.value.data.investments.map((i: any) => ({
-                    _id: i._id,
-                    caseId: i.caseId,
-                    service: 'Investment',
-                    subService: i.investmentType || 'JOINT_VENTURE',
-                    status: i.status,
-                    approvalStatus: i.approvalStatus,
-                    visibility: i.visibility,
-                    rejectionReason: i.rejectionReason,
-                    createdAt: i.createdAt,
-                    metadata: {
-                        location: i.projectDetails?.location
-                    }
-                }));
-                allCases = [...allCases, ...mapped];
-            }
-
-            if (nriRes.status === 'fulfilled' && nriRes.value.data?.nriServices) {
-                const mapped = nriRes.value.data.nriServices.map((n: any) => ({
-                    _id: n._id,
-                    caseId: n.caseId,
-                    service: 'NRI Services',
-                    subService: Array.isArray(n.serviceTypes) ? n.serviceTypes[0] : 'PROPERTY_INSPECTION',
-                    status: n.status,
-                    approvalStatus: n.approvalStatus,
-                    visibility: n.visibility,
-                    rejectionReason: n.rejectionReason,
-                    createdAt: n.createdAt,
-                    metadata: {
-                        location: n.propertyDetails?.location
-                    }
-                }));
-                allCases = [...allCases, ...mapped];
-            }
-
-            if (siteVisitRes.status === 'fulfilled' && siteVisitRes.value.data?.siteVisits) {
-                const mapped = siteVisitRes.value.data.siteVisits.map((s: any) => ({
-                    _id: s._id,
-                    caseId: s.caseId,
-                    service: 'Site Visit',
-                    subService: s.visitType || 'INSPECTION',
-                    status: s.status,
-                    approvalStatus: s.approvalStatus,
-                    visibility: s.visibility,
-                    rejectionReason: s.rejectionReason,
-                    createdAt: s.createdAt,
-                    metadata: {
-                        location: s.siteDetails?.address
-                    }
-                }));
-                allCases = [...allCases, ...mapped];
-            }
-
-            if (vastuRes.status === 'fulfilled' && vastuRes.value.data?.vastuAdvisories) {
-                const mapped = vastuRes.value.data.vastuAdvisories.map((v: any) => ({
-                    _id: v._id,
-                    caseId: v.caseId,
-                    service: 'Vastu & Advisory',
-                    subService: Array.isArray(v.serviceTypes) ? v.serviceTypes[0] : 'VASTU_CONSULTATION',
-                    status: v.status,
-                    approvalStatus: v.approvalStatus,
-                    visibility: v.visibility,
-                    rejectionReason: v.rejectionReason,
-                    createdAt: v.createdAt,
-                    metadata: {
-                        location: v.propertyDetails?.location
-                    }
-                }));
-                allCases = [...allCases, ...mapped];
-            }
-
-            // Sort by creation date (newest first)
-            allCases.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+            // Same list as the My Requests page: every service, newest first
+            const { requests } = await loadMyRequests(token);
+            const allCases: Case[] = requests.map((r) => ({
+                _id: r.id,
+                caseId: r.caseId || '',
+                service: r.serviceId,
+                subService: r.typeKey || r.serviceId.toUpperCase(),
+                status: r.status || 'SUBMITTED',
+                approvalStatus: r.approvalStatus as Case['approvalStatus'],
+                visibility: r.visibility as Case['visibility'],
+                rejectionReason: r.rejectionReason,
+                createdAt: r.createdAt,
+                metadata: { ...(r.metadata || {}), location: r.metadata?.location || r.location }
+            }));
 
             setCases(allCases);
         } catch (error) {

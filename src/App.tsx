@@ -7,6 +7,8 @@ import PrivateRoute from './components/PrivateRoute/PrivateRoute';
 import AdminRoute from './components/AdminRoute/AdminRoute';
 import AdminLayout from './layouts/AdminLayout';
 import HomePage from './pages/Home/HomePage';
+import MyRequests from './pages/MyRequests/MyRequests';
+import Profile from './pages/Profile/Profile';
 import ServicesPage from './pages/Services/ServicesPage';
 import Dashboard from './pages/Dashboard/Dashboard';
 import SignUp from './pages/Auth/SignUp';
@@ -211,7 +213,7 @@ const App: React.FC = () => {
                         element={
                             <LayoutWithHeader>
                                 <PrivateRoute>
-                                    <PlaceholderPage title="My Requests" />
+                                    <MyRequests />
                                 </PrivateRoute>
                             </LayoutWithHeader>
                         }
@@ -221,7 +223,7 @@ const App: React.FC = () => {
                         element={
                             <LayoutWithHeader>
                                 <PrivateRoute>
-                                    <PlaceholderPage title="Profile" />
+                                    <Profile />
                                 </PrivateRoute>
                             </LayoutWithHeader>
                         }
